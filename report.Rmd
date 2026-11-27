@@ -1,14 +1,15 @@
 ---
 title: SDS 4030 - Statistics for Data Science II
 subtitle: Final Project
-author: Eric Zhuang and Alexander LASTNAME
-date: December 16, 2026
+author: Eric Zhuang and Alexander Yang
+date: "`r format(Sys.Date(), '%B %d, %Y')`"
 output: pdf_document
 fontsize: 11pt
 bibliography: references.bib
 nocite: '@*'
 header-includes:
   - \usepackage{amsmath}
+  - \setcounter{MaxMatrixCols}{14}
   - \usepackage{fvextra}
   - \usepackage{etoolbox}
   - \DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines,commandchars=\\\{\}}
@@ -18,7 +19,7 @@ header-includes:
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(fig.align = "center", fig.height = 5, fig.width = 6)
 knitr::opts_chunk$set(tidy.opts = list(width.cutoff = 68), tidy = TRUE)
-knitr::opts_chunk$set(message = FALSE, warning = FALSE)
+knitr::opts_chunk$set(message = FALSE)
 set.seed(0)
 library(car)
 library(lmtest)
@@ -29,6 +30,7 @@ library(lmerTest)
 library(glmnet)
 library(leaps)
 library(multcomp)
+library(qqconf)
 ```
 
 <!-- ===== First half: Data + Parts 1-7 (original variables) ===== -->
@@ -36,12 +38,22 @@ library(multcomp)
 # Data
 
 ```{r data}
-car = read.table("data/car.txt", header = TRUE, stringsAsFactors = TRUE)
+car = read.table("data/car.txt", header = TRUE)
+head(car)
+car$make = factor(car$make)
+car$aspiration = factor(car$aspiration)
+car$num.of.doors = factor(car$num.of.doors)
+car$body.style = factor(car$body.style)
+car$drive.wheels = factor(car$drive.wheels)
+car$engine.type = factor(car$engine.type)
+car$num.of.cylinders = factor(car$num.of.cylinders)
+car$fuel.system = factor(car$fuel.system)
 response = "city.mpg"
-qual = names(car)[sapply(car, is.factor)]
-quant = setdiff(names(car)[sapply(car, is.numeric)], response) # TODO: decide whether symboling (ordinal risk rating) belongs here
-str(car)
+qual = c("make", "aspiration", "num.of.doors", "body.style", "drive.wheels", "engine.type", "num.of.cylinders", "fuel.system")
+quant = c("symboling", "wheel.base", "length", "width", "height", "curb.weight", "engine.size", "bore", "stroke", "compression.ratio", "horsepower", "peak.rpm", "price")
 ```
+
+The response is city.mpg, the miles per gallon in typical city conditions. The 13 numeric variables are the quantitative covariates. This includes symboling, the insurance risk rating, which takes integer values on an ordered scale, so we treat it as quantitative. The 8 factors are the qualitative covariates and are ignored unless a part specifies otherwise.
 
 ```{r child = "parts/part01.Rmd"}
 ```

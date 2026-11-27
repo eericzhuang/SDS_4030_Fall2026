@@ -1,7 +1,49 @@
 # Part 2: Heteroscedasticity Tests
 
-```{r part02}
-# TODO
+We apply the studentized Breusch-Pagan test to the quantitative covariates. We first include all of them jointly and then test each one separately.
+
+```{r}
+residuals = fit$residuals
+Yaux = residuals^2
+aux = lm(Yaux ~ symboling + wheel.base + length + width + height + curb.weight + engine.size + bore + stroke + compression.ratio + horsepower + peak.rpm + price, car)
+BP = n * summary(aux)$r.squared
+print(BP)
+pvalue = pchisq(BP, p, lower.tail = FALSE)
+print(pvalue)
+bptest(fit)
+BP = matrix(0, p, 2)
+rownames(BP) = quant
+colnames(BP) = c("BP", "P-Value")
+for (j in 1:p)
+{
+  aux = lm(Yaux ~ car[, quant[j]])
+  BP[j, 1] = n * summary(aux)$r.squared
+}
+BP[, 2] = pchisq(BP[, 1], 1, lower.tail = FALSE)
+print(BP)
+plot(rstandard(fit) ~ length, car, ylab = "Standardized Residuals", pch = 16, cex = 0.5)
+abline(h = 0, lty = 2, lwd = 2)
 ```
 
-TODO: discussion.
+- **Joint test**: $SBP = 19.03$ on 13 degrees of freedom gives a p-value of 0.122, so we fail to reject homoscedasticity when all quantitative covariates are considered together.
+- **Separate tests**: the variance appears to depend on length (p-value $9.1 \cdot 10^{-4}$). It also depends, to a lesser extent, on wheel.base, curb.weight, bore and horsepower (p-values between 0.021 and 0.034). With $m = 13$ separate tests, only length remains significant at the Bonferroni threshold $\alpha/m = 0.05/13$. These size-related covariates are strongly correlated with each other, so they carry the same signal. The joint test spreads this signal over 13 degrees of freedom, which explains why it is not significant.
+
+The plot against length shows a larger spread for shorter cars, so the residual variance appears to decrease with length. The outlier from Part 1 is the shortest car, which strengthens this pattern.
+
+For the qualitative covariates, we apply the Brown-Forsythe test to the residuals of the full model. The errors of the model are the quantity whose variance we want to compare across levels, so we use $Y_i^{aux} = |\widehat{\varepsilon}_i - \text{median}_{Q_i}(\widehat{\varepsilon})|$ and conduct the overall F test of a regression of $Y^{aux}$ on $Q$.
+
+```{r}
+for (j in 1:length(qual))
+{
+  Q = car[, qual[j]]
+  Ymed = aggregate(residuals ~ Q, car, median)[Q, 2]
+  Yaux = abs(residuals - Ymed)
+  aux = lm(Yaux ~ Q)
+  print(qual[j])
+  print(anova(aux))
+}
+```
+
+None of the 8 Brown-Forsythe tests is significant (all p-values exceed 0.2), so there is no evidence that the residual variance differs across the levels of any qualitative covariate. 
+
+Overall, homoscedasticity is a reasonable assumption for most covariates, but there is some evidence that the residual variance decreases with length. Parts 3 and 4 account for this possibility.

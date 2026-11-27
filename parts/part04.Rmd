@@ -1,9 +1,49 @@
 # Part 4: Iteratively Reweighted Least Squares
 
-Team covariate for the variance function: `length`.
+Following Part 2, we model the residual variance as $\sigma_i^2 = \alpha_0 \, \text{length}_i^{\alpha_1}$, i.e. $\log \sigma_i^2 = \log \alpha_0 + \alpha_1 \log \text{length}_i$. We estimate $\alpha_0$ and $\alpha_1$ with the iteratively reweighted least squares method:
 
-```{r part04}
-# TODO
+1. Initialize $w_i = 1$ and calculate the residual vector $\widehat{\varepsilon}$ of the full model.
+2. Regress $Y_i^{aux} = \log \widehat{\varepsilon}_i^2$ on $\log \text{length}_i$ and calculate the fitted values $\widehat{Y}^{aux}$.
+3. Recalculate the weights as $w_i = e^{-\widehat{Y}_i^{aux}}$.
+4. Regress city.mpg on all quantitative covariates with weights $w$ and calculate the unweighted residual vector $\widehat{\varepsilon}$.
+5. Iterate steps 2-4 until convergence of the weight vector.
+
+```{r}
+w = rep(1, n)
+err = Inf
+tol = 1e-10
+niter = 0
+maxiter = 1e3
+residuals = fit$residuals
+while (err > tol & niter < maxiter)
+{
+  aux = lm(log(residuals^2) ~ log(length), car)
+  err = sum(abs(w - exp(-aux$fitted.values))) / sum(w)
+  w = exp(-aux$fitted.values)
+  WLS = lm(city.mpg ~ symboling + wheel.base + length + width + height + curb.weight + engine.size + bore + stroke + compression.ratio + horsepower + peak.rpm + price, car, weights = w)
+  residuals = WLS$residuals
+  niter = niter + 1
+}
+print(niter)
+summary(aux)
 ```
 
-TODO: discussion.
+The algorithm reaches the maximum of 1000 iterations, so the weight vector does not converge to the tolerance $10^{-10}$. We use the weights and the estimates from the last iteration. The estimated equation for the residual variance is
+$$\widehat{\sigma}_i^2 = e^{17.764} \cdot \text{length}_i^{-3.549}.$$
+
+- **Effect of length**: since $\widehat{\alpha}_1 = -3.549 < 0$, the residual variance decreases as length increases, so longer cars have less variable city.mpg around the regression line.
+- **Strength of evidence**: $\widehat{\alpha}_1$ is not significant in the auxiliary regression (p-value 0.256, $R^2 = 0.007$), so the evidence for this variance function is weak.
+
+```{r}
+summary(WLS)
+confint(WLS)
+plot(WLS$fitted.values, rstandard(WLS), xlab = "Fitted Values", ylab = "Standardized Residuals", pch = 16, cex = 0.5)
+abline(h = 0, lty = 2, lwd = 2)
+```
+
+We compare the WLS results with the OLS results in Part 1 (`summary(fit)`) and Part 3 (`confint(fit)`). The WLS estimates stay close to the OLS estimates, except for covariates with large standard errors, e.g. width changes sign but is not significant in either fit.
+
+- **Standard errors and CIs**: the WLS standard errors are smaller than the OLS ones for every coefficient, so all WLS CIs are narrower.
+- **Significance**: symboling, curb.weight, engine.size, compression.ratio and horsepower remain significant, with larger t statistics. length is no longer significant (p-value 0.067 vs. 0.041), which agrees with the heteroscedasticity-consistent inference in Part 3.
+
+The plot of the standardized residuals still shows the U-shaped pattern from Part 1. Weighting cannot fix this pattern, because it comes from non-linearity rather than from non-constant variance.

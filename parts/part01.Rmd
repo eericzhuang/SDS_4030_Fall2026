@@ -1,9 +1,107 @@
 # Part 1: Exact and Asymptotic Tests of Linear Constraints
 
-Team constraints: $H_0: 11\beta_{\texttt{length}} - 100\beta_{\texttt{curb.weight}} + 20\beta_{\texttt{engine.size}} = 5\beta_{\texttt{compression.ratio}} + 20\beta_{\texttt{horsepower}} = 1$.
-
-```{r part01}
-# TODO
+```{r}
+fit = lm(city.mpg ~ symboling + wheel.base + length + width + height + curb.weight + engine.size + bore + stroke + compression.ratio + horsepower + peak.rpm + price, car)
+summary(fit)
+Y = car$city.mpg
+X = model.matrix(fit)
+n = dim(X)[1]
+p = dim(X)[2] - 1
+beta = fit$coefficients
+residuals = fit$residuals
+sigma = sqrt(mean(residuals^2))
+S = summary(fit)$sigma
+alpha = 0.05
+plot(fit$fitted.values, rstandard(fit), xlab = "Fitted Values", ylab = "Standardized Residuals", pch = 16, cex = 0.5)
+abline(h = 0, lty = 2, lwd = 2)
 ```
 
-TODO: discussion.
+The full model contains all $p = 13$ quantitative covariates. It explains $R^2 = 86.0\%$ of the variation in city.mpg and is highly significant overall ($F = 76.84$ on 13 and 163 degrees of freedom).
+
+- **Negative effects**: symboling, length, curb.weight and horsepower are significant at the 5% level. Heavier, longer and more powerful cars have lower fuel efficiency when the other covariates remain constant.
+- **Positive effects**: engine.size and compression.ratio are significant at the 5% level. The positive effect of engine.size is counterintuitive. It is estimated while curb.weight and horsepower remain constant, and these are strongly related to engine.size.
+- **Not significant**: the remaining 7 covariates.
+
+The residual plot shows a U-shaped pattern, so the linearity assumption is questionable. There is also one large outlier with a standardized residual close to 6. We address both issues in Part 7.
+
+We are interested in testing the following hypothesis with $k = 2$ constraints:
+$$H_0: 11\beta_{\texttt{length}} - 100\beta_{\texttt{curb.weight}} + 20\beta_{\texttt{engine.size}} = 5\beta_{\texttt{compression.ratio}} + 20\beta_{\texttt{horsepower}} = 1.$$
+The coefficient vector is
+$$\begin{aligned}
+\beta = (& \beta_0, \beta_{\texttt{symboling}}, \beta_{\texttt{wheel.base}}, \beta_{\texttt{length}}, \beta_{\texttt{width}}, \beta_{\texttt{height}}, \beta_{\texttt{curb.weight}}, \\
+& \beta_{\texttt{engine.size}}, \beta_{\texttt{bore}}, \beta_{\texttt{stroke}}, \beta_{\texttt{compression.ratio}}, \beta_{\texttt{horsepower}}, \beta_{\texttt{peak.rpm}}, \beta_{\texttt{price}})^T \in \mathbb{R}^{14}.
+\end{aligned}$$
+Therefore, $H_0: R\beta = r$ with
+$$R = \begin{pmatrix}
+0 & 0 & 0 & 11 & 0 & 0 & -100 & 20 & 0 & 0 & 0 & 0 & 0 & 0 \\
+0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 5 & 20 & 0 & 0
+\end{pmatrix} \in \mathbb{R}^{2 \times 14}, \qquad r = \begin{pmatrix} 1 \\ 1 \end{pmatrix} \in \mathbb{R}^2.$$
+Solving the constraints for $\beta_{\texttt{length}}$ and $\beta_{\texttt{compression.ratio}}$ gives the reduced model under $H_0$:
+$$\begin{aligned}
+\text{city.mpg}_i = {} & \beta_0 + \frac{\text{length}_i}{11} + \frac{\text{compression.ratio}_i}{5} \\
+& + \beta_{\texttt{curb.weight}}\left(\text{curb.weight}_i + \frac{100}{11}\text{length}_i\right) \\
+& + \beta_{\texttt{engine.size}}\left(\text{engine.size}_i - \frac{20}{11}\text{length}_i\right) \\
+& + \beta_{\texttt{horsepower}}\left(\text{horsepower}_i - 4 \cdot \text{compression.ratio}_i\right) + \cdots + \varepsilon_i,
+\end{aligned}$$
+where $\cdots$ contains the other 8 covariates with unrestricted coefficients. Since the two known terms have no coefficient, we fit the reduced model by moving them to the left-hand side.
+
+```{r}
+R = rbind(c(0, 0, 0, 11, 0, 0, -100, 20, 0, 0, 0, 0, 0, 0), c(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 20, 0, 0))
+r = c(1, 1)
+k = length(r)
+beta0 = beta - solve(crossprod(X), crossprod(R, solve(R %*% solve(crossprod(X), t(R)), R %*% beta - r)))[, ]
+print(beta0)
+residuals0 = Y - X %*% beta0
+sigma0 = sqrt(mean(residuals0^2))
+print(sigma0)
+reduced = lm(I(city.mpg - length / 11 - compression.ratio / 5) ~ symboling + wheel.base + width + height + I(curb.weight + 100 * length / 11) + I(engine.size - 20 * length / 11) + bore + stroke + I(horsepower - 4 * compression.ratio) + peak.rpm + price, car)
+```
+
+```{r}
+FT = crossprod(R %*% beta - r, solve(R %*% solve(crossprod(X), t(R)), R %*% beta - r))[, ] / (k * S^2)
+print(FT)
+pvalue = pf(FT, k, n - p - 1, lower.tail = FALSE)
+print(pvalue)
+WT = k * FT
+print(WT)
+pvalue = pchisq(WT, k, lower.tail = FALSE)
+print(pvalue)
+SF = crossprod(X, residuals0) / sigma0^2
+FI = crossprod(X) / sigma0^2
+ST = crossprod(SF, solve(FI, SF))[, ]
+print(ST)
+ST = WT * S^2 / sigma0^2
+print(ST)
+pvalue = pchisq(ST, k, lower.tail = FALSE)
+print(pvalue)
+LR = -2 * (logLik(reduced)[1] - logLik(fit)[1])
+print(LR)
+LR = n * log(sigma0^2 / sigma^2)
+print(LR)
+LR = n * log(1 + WT / (n - p - 1))
+print(LR)
+LR = -n * log(1 - ST / n)
+print(LR)
+pvalue = pchisq(LR, k, lower.tail = FALSE)
+print(pvalue)
+lrtest(reduced, fit)
+```
+
+The restricted MLE $\widehat{\beta}_0$ satisfies both constraints. The LR statistic from the log-likelihood of the reduced model equals the one from $\widehat{\sigma}_0^2$, so the reduced model is specified correctly.
+
+| Test | Statistic | P-Value |
+|------|-----------|---------|
+| F | 0.416 | 0.6604 |
+| Wald | 0.832 | 0.6597 |
+| Score | 0.899 | 0.6380 |
+| LR | 0.901 | 0.6373 |
+
+All four p-values lie between 0.637 and 0.660, which is far above $\alpha = 0.05$. All tests therefore agree that we fail to reject $H_0$, and the data are consistent with both linear constraints. The `lrtest` function reproduces the LR test.
+
+The four tests are closely related:
+
+- **F test vs. Wald test**: $W_n = kF$. The F test is exact ($F \sim F_{k, n-p-1}$ under $H_0$) when the errors are normal. The Wald test only relies on $W_n \xrightarrow{d} \chi^2_k$. Since $n - p - 1 = 163$ is large, the two p-values are almost identical (0.6604 vs. 0.6597).
+- **Wald test vs. Score test**: $\widehat{\sigma}_0^2 \, ST = S^2 W_n$. The Score test differs only in its residual variance estimate. It uses the MLE under the reduced model ($\widehat{\sigma}_0 = 2.34$) instead of the unbiased estimate under the full model ($S = 2.43$). Since $\widehat{\sigma}_0 < S$ here, $ST > W_n$.
+- **LR test**: $LR = n\log\left(1 + \frac{W_n}{n-p-1}\right) = -n\log\left(1 - \frac{ST}{n}\right)$, as the four equal values of $LR$ in the output confirm. 
+
+The F test is only exact under normal errors, and the outlier casts doubt on that assumption. The asymptotic tests rely on the large sample size instead, so the agreement of all four tests makes the conclusion reliable.

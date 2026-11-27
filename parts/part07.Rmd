@@ -1,10 +1,88 @@
 # Part 7: Transformations and Normality of Residuals
 
-```{r part07}
-# TODO
+We first look at the distribution of each quantitative covariate.
 
-# Hand-off to Parts 8-15: car.t must hold the transformed variables (keep the qualitative columns).
-car.t = car # TODO: replace with the transformed data
+```{r, fig.width = 6.5, fig.height = 6}
+par(mfrow = c(3, 5))
+for (j in 1:p)
+{
+  boxplot(car[, quant[j]], xlab = quant[j], pch = 16, cex = 0.5)
+}
 ```
 
-TODO: discussion.
+engine.size and price are clearly right-skewed with many large values, so we compare the square root and log transformations for them.
+
+```{r, fig.width = 6.5}
+par(mfrow = c(2, 3))
+boxplot(car$engine.size, ylab = "Engine Size", pch = 16)
+boxplot(sqrt(car$engine.size), ylab = "Square Root of Engine Size", pch = 16)
+boxplot(log(car$engine.size), ylab = "Log of Engine Size", pch = 16)
+boxplot(car$price, ylab = "Price", pch = 16)
+boxplot(sqrt(car$price), ylab = "Square Root of Price", pch = 16)
+boxplot(log(car$price), ylab = "Log of Price", pch = 16)
+```
+
+- **engine.size and price**: the log transformation makes both distributions much more symmetric than the square root transformation does, and it has a natural interpretation for these variables (relative changes). We therefore use log(engine.size) and log(price).
+- **compression.ratio**: its boxplot shows a separate cluster of very large values. No power transformation can remove two separate clusters, so we leave it unchanged.
+- **Other covariates**: they are roughly symmetric or only mildly skewed, so we leave them unchanged.
+
+Next, we select a Box-Cox transformation of the response, using the model with the transformed covariates.
+
+```{r}
+car.t = car
+car.t$log.engine.size = log(car$engine.size)
+car.t$log.price = log(car$price)
+quant.t = c("symboling", "wheel.base", "length", "width", "height", "curb.weight", "log.engine.size", "bore", "stroke", "compression.ratio", "horsepower", "peak.rpm", "log.price")
+lambda = seq(-2, 2, 0.01)
+loglik = numeric(length(lambda))
+for (i in 1:length(lambda))
+{
+  if (lambda[i] == 0)
+  {
+    Ypower = log(Y)
+  }
+  else
+  {
+    Ypower = (Y^lambda[i] - 1) / lambda[i]
+  }
+  power = lm(Ypower ~ symboling + wheel.base + length + width + height + curb.weight + log.engine.size + bore + stroke + compression.ratio + horsepower + peak.rpm + log.price, car.t)
+  loglik[i] = logLik(power)[1] + (lambda[i] - 1) * sum(log(Y))
+}
+CI = range(lambda[loglik > max(loglik) - qchisq(alpha, 1, lower.tail = FALSE) / 2])
+print(CI)
+plot(lambda, loglik, "l", xlab = expression(lambda), ylab = "Profile Log-Likelihood", lwd = 4)
+abline(h = max(loglik) - qchisq(alpha, 1, lower.tail = FALSE) / 2, lty = 2, lwd = 4)
+abline(v = CI, lty = 2, lwd = 4)
+fit0 = lm(city.mpg ~ symboling + wheel.base + length + width + height + curb.weight + log.engine.size + bore + stroke + compression.ratio + horsepower + peak.rpm + log.price, car.t)
+BC = boxcox(fit0, lambda)
+range(BC$x[BC$y > max(BC$y) - qchisq(alpha, 1, lower.tail = FALSE) / 2])
+```
+
+The observed 95% asymptotic CI for $\lambda$ is $[-1.08, -0.56]$, which `boxcox` confirms. It covers $\lambda = -1$, so we apply the reciprocal transformation. This transformation also has a direct physical meaning: $1/\text{city.mpg}$ is the fuel consumption in gallons per mile. We use the response $\text{gp100m} = 100/\text{city.mpg}$, the gallons needed to drive 100 miles in the city. Rescaling the reciprocal by a constant does not change the fit or any test. The CI also covers $\lambda = -0.5$, but $1/\sqrt{\text{city.mpg}}$ has no meaningful interpretation.
+
+```{r}
+car.t$gp100m = 100 / car$city.mpg
+response.t = "gp100m"
+fit.t = lm(gp100m ~ symboling + wheel.base + length + width + height + curb.weight + log.engine.size + bore + stroke + compression.ratio + horsepower + peak.rpm + log.price, car.t)
+summary(fit.t)
+plot(fit.t$fitted.values, rstandard(fit.t), xlab = "Fitted Values", ylab = "Standardized Residuals", pch = 16, cex = 0.5)
+abline(h = 0, lty = 2, lwd = 2)
+bptest(fit.t)
+```
+
+The transformed model explains $R^2 = 93.6\%$ of the variation in gp100m. The residual plot no longer shows the U-shaped pattern, so the linearity assumption is now reasonable. The outlier from Part 1 is gone: all standardized residuals now lie between $-3$ and $3$. The Breusch-Pagan test now gives a p-value of 0.900 instead of 0.122, so the transformation also stabilizes the variance.
+
+The signs of the coefficients flip, because a larger gp100m means lower fuel efficiency. curb.weight, horsepower, log.price and symboling increase fuel consumption, while compression.ratio decreases it. The effects of length and log.engine.size are no longer significant.
+
+```{r, fig.width = 6.5, fig.height = 3.5}
+par(mfrow = c(1, 2))
+qq_conf_plot(rstandard(fit), points_params = list(pch = 16, cex = 0.5), main = "Original Model")
+qq_conf_plot(rstandard(fit.t), points_params = list(pch = 16, cex = 0.5), main = "Transformed Model")
+```
+
+The plots show the standardized residuals against normal quantiles, together with 95% simultaneous confidence bands from the Equal Local Levels test.
+
+- **Original model**: the upper tail is much longer than under normality, and several points lie outside the bands, so we reject the global null hypothesis of normality.
+- **Transformed model**: all points lie within the bands, so we cannot reject the normality of the standardized residuals at the 5% level.
+
+From Part 8 onwards, we use the transformed data set `car.t` with response gp100m (`response.t`) and the covariates in `quant.t`.

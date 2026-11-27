@@ -1,7 +1,57 @@
 # Part 5: Jackknife and Bootstrap
 
-```{r part05}
-# TODO
+We now ignore heteroscedasticity, so we assume that the errors are independent and identically distributed. Part 1 showed that their normality is doubtful. Under these assumptions, the semiparametric bootstrap is suitable: it resamples the residuals of the fitted model, so it keeps the design matrix fixed and does not assume normality.
+
+- The parametric bootstrap would impose the normality assumption we want to avoid.
+- The nonparametric bootstrap is designed for heteroscedastic errors, which we now ignore.
+
+```{r}
+betajack = matrix(0, n, p + 1)
+colnames(betajack) = colnames(X)
+for (i in 1:n)
+{
+  jack = lm(city.mpg ~ symboling + wheel.base + length + width + height + curb.weight + engine.size + bore + stroke + compression.ratio + horsepower + peak.rpm + price, car, setdiff(1:n, i))
+  betajack[i, ] = jack$coefficients
+}
+betabar = colMeans(betajack)
+print(betabar)
+SE = apply(betajack, 2, sd) * sqrt((n - 1)^2 / n)
+print(SE)
 ```
 
-TODO: discussion.
+```{r}
+residuals = fit$residuals
+nboot = 10000
+betaboot = matrix(0, nboot, p + 1)
+colnames(betaboot) = colnames(X)
+for (k in 1:nboot)
+{
+  Yboot = X %*% beta + sample(residuals, replace = TRUE)
+  boot = lm(Yboot ~ symboling + wheel.base + length + width + height + curb.weight + engine.size + bore + stroke + compression.ratio + horsepower + peak.rpm + price, car)
+  betaboot[k, ] = boot$coefficients
+}
+betabar = colMeans(betaboot)
+print(betabar)
+SE = apply(betaboot, 2, sd)
+print(SE)
+```
+
+The jackknife and bootstrap estimates of the regression coefficients are almost identical to the OLS estimates in Part 1, since OLS is unbiased.
+
+- **Jackknife**: the standard errors are larger than the OLS ones for curb.weight, compression.ratio, width, length and wheel.base, and smaller for price, bore, engine.size, stroke and symboling. They are very close to the HC3 standard errors from Part 3, e.g. 0.00189 for curb.weight in both cases. The jackknife does not assume a constant variance, so it reflects the same heteroscedasticity.
+- **Semiparametric bootstrap**: the standard errors are slightly smaller than the OLS ones for every coefficient, e.g. 0.00128 vs. 0.00132 for curb.weight. The bootstrap therefore confirms the OLS standard errors when the errors are identically distributed but not necessarily normal.
+
+```{r}
+confint(fit)
+CInormal = cbind(betabar - qnorm(1 - alpha / 2) * SE, betabar + qnorm(1 - alpha / 2) * SE)
+print(CInormal)
+CIpercentile = cbind(apply(betaboot, 2, quantile, probs = alpha / 2), apply(betaboot, 2, quantile, probs = 1 - alpha / 2))
+print(CIpercentile)
+CIpivotal = cbind(2 * beta - apply(betaboot, 2, quantile, probs = 1 - alpha / 2), 2 * beta - apply(betaboot, 2, quantile, probs = alpha / 2))
+print(CIpivotal)
+```
+
+- **Normal CIs**: these are slightly shorter than the OLS CIs, because the bootstrap standard errors are slightly smaller. They are symmetric around the bootstrap mean.
+- **Percentile and pivotal CIs**: these are very close to the normal CIs, since the bootstrap distributions are close to symmetric. A slight skewness in the bootstrap distribution shifts the percentile and pivotal CIs in opposite directions.
+
+All three bootstrap methods and the OLS CIs agree on significance. The CIs for symboling, length, curb.weight, engine.size, compression.ratio and horsepower exclude zero, and all other CIs cover zero.

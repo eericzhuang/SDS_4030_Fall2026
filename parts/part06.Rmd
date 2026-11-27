@@ -1,7 +1,57 @@
 # Part 6: Permutation Tests
 
-```{r part06}
-# TODO
+We test the overall significance $H_0: \beta_1 = \beta_2 = \cdots = \beta_{13} = 0$ with a permutation F test. Under $H_0$, permuting the response does not change the joint distribution of the data, so we compare the observed F statistic with the F statistics of $n_{perm} = 10000$ permuted response vectors.
+
+```{r}
+f = summary(fit)$fstatistic[1]
+print(f)
+pvalue = pf(f, p, n - p - 1, lower.tail = FALSE)
+print(pvalue)
+nperm = 10000
+fperm = numeric(nperm)
+for (k in 1:nperm)
+{
+  Yperm = sample(Y)
+  perm = lm(Yperm ~ symboling + wheel.base + length + width + height + curb.weight + engine.size + bore + stroke + compression.ratio + horsepower + peak.rpm + price, car)
+  fperm[k] = summary(perm)$fstatistic[1]
+}
+pvalue = (1 + sum(fperm > f)) / (1 + nperm)
+print(pvalue)
+hist(fperm, "FD", freq = FALSE, main = NA, xlab = "Permutation F Test Statistics")
+curve(df(x, p, n - p - 1), add = TRUE, lty = 2, lwd = 4)
+abline(v = qf(1 - alpha, p, n - p - 1), col = 2, lty = 2, lwd = 4)
+abline(v = quantile(fperm, 1 - alpha), col = 4, lty = 2, lwd = 4)
+abline(v = f, col = 7, lty = 2, lwd = 4)
+legend("topright", c("Theoretical Distribution", "Theoretical Quantile", "Empirical Quantile", "Observed Statistic"), col = c(1, 2, 4, 7), lty = rep(2, 4), lwd = rep(4, 4))
 ```
 
-TODO: discussion.
+The observed statistic $f = 76.84$ has a theoretical p-value of $1.86 \cdot 10^{-62}$ under $F_{13,163}$. The estimated p-value through the permutation method is $9.999 \cdot 10^{-5}$. Both p-values are far below $\alpha = 0.05$, so we reject $H_0$: at least one quantitative covariate has a significant effect on city.mpg. The histogram shows that the permutation distribution closely follows the $F_{13,163}$ density, and the empirical and theoretical 95% quantiles almost coincide. The observed statistic lies far outside the plotted range, so its line is not visible.
+
+For the test of a single covariate, we choose length. It is the team covariate of Part 4, it appears in the constraints of Part 1, and its significance is borderline (p-value 0.041 under OLS but 0.089 under HC3). We test $H_0: \beta_{\texttt{length}} = 0$. Under $H_0$, the other covariates still affect the response, so we permute the residuals of the regression on all covariates except length and add them back to its fitted values.
+
+```{r}
+t = summary(fit)$coefficients["length", 3]
+print(t)
+pvalue = 2 * pt(abs(t), n - p - 1, lower.tail = FALSE)
+print(pvalue)
+aux = lm(Y ~ symboling + wheel.base + width + height + curb.weight + engine.size + bore + stroke + compression.ratio + horsepower + peak.rpm + price, car)
+fitted = aux$fitted.values
+residuals = aux$residuals
+tperm = numeric(nperm)
+for (k in 1:nperm)
+{
+  Yperm = fitted + sample(residuals)
+  perm = lm(Yperm ~ symboling + wheel.base + length + width + height + curb.weight + engine.size + bore + stroke + compression.ratio + horsepower + peak.rpm + price, car)
+  tperm[k] = summary(perm)$coefficients["length", 3]
+}
+pvalue = (1 + sum(abs(tperm) > abs(t))) / (1 + nperm)
+print(pvalue)
+hist(tperm, "FD", freq = FALSE, main = NA, xlab = "Permutation t Test Statistics")
+curve(dt(x, n - p - 1), add = TRUE, lty = 2, lwd = 4)
+abline(v = qt(c(alpha / 2, 1 - alpha / 2), n - p - 1), col = 2, lty = 2, lwd = 4)
+abline(v = quantile(tperm, c(alpha / 2, 1 - alpha / 2)), col = 4, lty = 2, lwd = 4)
+abline(v = t, col = 7, lty = 2, lwd = 4)
+legend("topright", c("Theoretical Distribution", "Theoretical Quantiles", "Empirical Quantiles", "Observed Statistic"), col = c(1, 2, 4, 7), lty = rep(2, 4), lwd = rep(4, 4))
+```
+
+The observed statistic is $t = -2.06$, with a theoretical p-value of 0.041 under $t_{163}$. The permutation p-value is 0.040, which is very close. Both are below 0.05, so we reject $H_0$: length has a significant negative effect on city.mpg after adjusting for the other covariates. The permutation distribution closely follows the $t_{163}$ density, and the empirical 2.5% and 97.5% quantiles are close to the theoretical ones. Even though normality is doubtful, the theoretical null distributions are good approximations here. The permutation test does not resolve the disagreement between OLS and HC3 in Part 3. Permuting the residuals treats them as identically distributed, so it also ignores the heteroscedasticity in length.

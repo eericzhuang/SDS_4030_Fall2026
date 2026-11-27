@@ -1,7 +1,41 @@
 # Part 3: Heteroscedasticity-Consistent Inference
 
-```{r part03}
-# TODO
+We use the HC3 estimator $\widehat{\Sigma}_3 = \text{diag}\left(\widehat{\varepsilon}_i^2 / (1 - P_{ii})^2\right)$, which is generally recommended as the most robust heteroscedasticity-consistent estimator. The resulting covariance matrix is $\widehat{\text{Var}}(\widehat{\beta}) = (X^TX)^{-1} X^T \widehat{\Sigma}_3 X (X^TX)^{-1}$.
+
+```{r}
+vcovOLS = summary(fit)$sigma^2 * summary(fit)$cov.unscaled
+Sigma = diag(residuals^2 / (1 - hatvalues(fit))^2)
+vcovHC3 = summary(fit)$cov.unscaled %*% crossprod(X, Sigma) %*% X %*% summary(fit)$cov.unscaled
+vcovHC3 = vcovHC(fit)
+sqrt(diag(vcovOLS))
+sqrt(diag(vcovHC3))
 ```
 
-TODO: discussion.
+We compare the two estimates through the square roots of their diagonals, i.e. the standard errors.
+
+- **Larger HC3 standard errors**: curb.weight, width, compression.ratio, length and wheel.base, e.g. 0.00189 vs. 0.00132 for curb.weight. For these covariates, the OLS formula understates the uncertainty.
+- **Smaller HC3 standard errors**: price, bore, engine.size, stroke and symboling.
+- **Similar standard errors**: the intercept, height, horsepower and peak.rpm.
+
+```{r}
+test = matrix(0, p + 1, 4)
+rownames(test) = names(beta)
+colnames(test) = colnames(summary(fit)$coefficients)
+test[, 1] = beta
+test[, 2] = sqrt(diag(vcovHC3))
+test[, 3] = test[, 1] / test[, 2]
+test[, 4] = 2 * pt(abs(test[, 3]), n - p - 1, lower.tail = FALSE)
+print(test)
+coeftest(fit, vcov. = vcovHC3)
+CI = cbind(beta - qt(1 - alpha / 2, n - p - 1) * sqrt(diag(vcovHC3)), beta + qt(1 - alpha / 2, n - p - 1) * sqrt(diag(vcovHC3)))
+colnames(CI) = colnames(confint(fit))
+print(CI)
+confint(fit)
+```
+
+The point estimates do not change, so only the standard errors drive the changes in the t statistics and CIs.
+
+- **length** is the only covariate whose conclusion changes. Its p-value increases from 0.041 to 0.089, and its HC3 CI $[-0.198, 0.014]$ covers zero, so it is no longer significant at the 5% level.
+- **curb.weight** and **compression.ratio** have smaller t statistics ($-3.53$ vs. $-5.06$ and $5.85$ vs. $7.80$), but they remain highly significant.
+- **symboling** and **engine.size** have larger t statistics, and their p-values decrease from 0.016 and 0.017 to 0.0098 and 0.0077.
+- **horsepower** remains highly significant, and the other 7 covariates remain not significant.

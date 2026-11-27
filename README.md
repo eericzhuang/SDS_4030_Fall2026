@@ -20,7 +20,13 @@ Regression analysis of `city.mpg` in the car data set. Due Wednesday, December 1
 
 Part 15 and the overall conclusions are written together.
 
-Until Part 7 is finished, `car.t` is a copy of `car`, so the second half can start right away and pick up the real transformations once Part 7 is pushed. Agree early on whether `symboling` counts as a quantitative covariate, since it changes every model.
+Part 7 creates the hand-off objects for Parts 8-15:
+
+- `car.t`: `car` plus three new columns: the response `gp100m = 100 / city.mpg` (gallons per 100 miles in the city), `log.engine.size` and `log.price`. The qualitative covariates are unchanged. Select columns with `car.t[, c(response.t, quant.t)]`.
+- `response.t = "gp100m"` and `quant.t`: the 13 quantitative covariates of `car.t`.
+- `fit.t`: the linear model of `gp100m` on all of `quant.t`.
+
+`symboling` is treated as a quantitative covariate throughout.
 
 ## Layout
 
