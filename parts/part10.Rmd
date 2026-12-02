@@ -1,7 +1,55 @@
-# Part 10: Model Selection
+# Part 10: Model Selection with Valid Post-Selection Inference
 
-```{r part10}
-# TODO
+We now ignore the random effects and select a subset of the 13 transformed quantitative covariates for the response gp100m. If we select a model and draw inferences on the same data, the p-values and CIs are invalid, since the covariates were chosen precisely because they fit these data well. We therefore split the data into two parts:
+
+- **Training set** (80%, 142 cars): used only to select the model.
+- **Test set** (20%, 35 cars): used only to fit the selected model and draw inferences, since it played no part in the selection.
+
+Within the training set, we apply best subset selection, which fits all $2^{13} = 8192$ possible models and keeps the one with the smallest residual sum of squares for each number of covariates. To choose the number of covariates, we use 10-fold cross-validation on the training set rather than a single validation set. With only 177 cars, a validation set of about 35 cars would give a noisy estimate of the prediction error, while cross-validation uses every training car once for validation. Within each fold, best subset selection is repeated on the remaining 9 folds, so the validation cars never influence which models are compared. We set a seed at the start of this part, so that the random split does not depend on the random numbers drawn in the previous parts.
+
+```{r}
+set.seed(10)
+Y = car.t$gp100m
+X = car.t[, quant.t]
+n = dim(X)[1]
+P = dim(X)[2]
+test = sample(n, 0.2 * n)
+train = setdiff(1:n, test)
+K = 10
+folds = sample(rep(1:K, length.out = length(train)))
+MSPE = numeric(P)
+for (k in 1:K)
+{
+  fold.train = train[folds != k]
+  fold.valid = train[folds == k]
+  sub = regsubsets(Y ~ ., data.frame(Y, X)[fold.train, ], nvmax = P)
+  for (p in 1:P)
+  {
+    fit.cv = lm(Y ~ ., X[, summary(sub)$which[p, -1], drop = FALSE], fold.train)
+    predictions = predict(fit.cv, X[fold.valid, summary(sub)$which[p, -1], drop = FALSE])
+    MSPE[p] = MSPE[p] + sum((Y[fold.valid] - predictions)^2) / length(train)
+  }
+}
+plot(MSPE, type = "b", pch = 16, lwd = 4, xlab = "Number of Covariates", ylab = "Mean Squared Prediction Error")
+p = which.min(MSPE)
+sub = regsubsets(Y ~ ., data.frame(Y, X)[train, ], nvmax = P)
+summary(sub)$which
 ```
 
-TODO: discussion.
+The cross-validated mean squared prediction error drops sharply up to 4 covariates and is smallest for 5 covariates (0.0828), after which it slowly increases, since the additional covariates add more estimation variance than they reduce bias. The curve is very flat between 4 and 5 covariates (0.0838 vs. 0.0828), so a different random split could select the 4-covariate model instead. These two models differ only in symboling. Applying best subset selection to the whole training set, the best model with 5 covariates contains symboling, curb.weight, compression.ratio, horsepower and log.price.
+
+```{r}
+fit.sel = lm(Y ~ ., X[, summary(sub)$which[p, -1], drop = FALSE], test)
+summary(fit.sel)
+confint(fit.sel)
+```
+
+The selected model explains $R^2 = 93.6\%$ of the variation in gp100m on the test set.
+
+- **Significant effects**: curb.weight (p-value 0.0024) and compression.ratio (p-value $4.6 \cdot 10^{-5}$). Every 100 extra pounds increase the average fuel consumption by 0.127 gallons per 100 miles, while a unit increase in compression ratio decreases it by 0.085 gallons per 100 miles, holding the other covariates fixed.
+- **Not significant**: horsepower (p-value 0.075), symboling (p-value 0.11) and log.price (p-value 0.31). Their estimated effects are positive, but their 95% CIs cover zero.
+
+In the linear model with all covariates fit on the whole data set in Part 7, all 5 selected covariates are significant. However, those p-values are not valid for the selected model, since the same data would be used for selection and inference. The valid inferences on the test set are more conservative for two reasons:
+
+- **Smaller sample**: the test set contains only 35 cars, so the standard errors are larger. This is the price of valid post-selection inference.
+- **Collinearity**: curb.weight, horsepower and log.price are strongly correlated with each other (correlations between 0.81 and 0.90), since heavier cars tend to be more powerful and more expensive. This inflates their standard errors and makes it hard to separate their individual effects, which we investigate in Part 11.

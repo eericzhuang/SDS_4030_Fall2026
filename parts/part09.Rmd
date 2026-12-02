@@ -1,7 +1,77 @@
 # Part 9: Mixed-Effects Model
 
-```{r part09}
-# TODO
+We now ignore the interaction effects and fit a mixed-effects model with all quantitative and qualitative covariates. A covariate should be treated as a random effect if its levels can be viewed as a random sample from a larger population of possible levels, and if we are interested in how much the response varies across these levels rather than in the effect of each specific level.
+
+- **make**: the 19 manufacturers in the data set are a sample of all car manufacturers, and cars of the same make share engineering and design choices, so their fuel consumption is likely to be correlated. We therefore treat make as a random effect $U_{\text{make}_i} \sim N(0, \sigma^2_{\text{make}})$.
+- **Other qualitative covariates**: aspiration and num.of.doors have 2 levels, while body.style, drive.wheels, engine.type, num.of.cylinders and fuel.system have between 3 and 5 levels. A variance cannot be estimated reliably from so few groups, and the specific levels are of direct interest, e.g. turbocharged vs. naturally aspirated engines. We therefore treat them as fixed effects.
+
+We first determine a suitable transformation of the response city.mpg through the Box-Cox profile log-likelihood of the mixed model, using the transformed covariates from Part 7. The mixed model is fit by maximum likelihood, so that the profile log-likelihood is a proper likelihood function of $\lambda$.
+
+```{r}
+Y = car.t$city.mpg
+lambda = seq(-2, 2, 0.01)
+loglik = numeric(length(lambda))
+for (i in 1:length(lambda))
+{
+  if (lambda[i] == 0)
+  {
+    Ypower = log(Y)
+  }
+  else
+  {
+    Ypower = (Y^lambda[i] - 1) / lambda[i]
+  }
+  power = lmer(Ypower ~ symboling + wheel.base + length + width + height + curb.weight + log.engine.size + bore + stroke + compression.ratio + horsepower + peak.rpm + log.price + aspiration + num.of.doors + body.style + drive.wheels + engine.type + num.of.cylinders + fuel.system + (1 | make), car.t, REML = FALSE)
+  loglik[i] = logLik(power)[1] + (lambda[i] - 1) * sum(log(Y))
+}
+CI = range(lambda[loglik > max(loglik) - qchisq(alpha, 1, lower.tail = FALSE) / 2])
+print(CI)
+plot(lambda, loglik, "l", xlab = expression(lambda), ylab = "Profile Log-Likelihood", lwd = 4)
+abline(h = max(loglik) - qchisq(alpha, 1, lower.tail = FALSE) / 2, lty = 2, lwd = 4)
+abline(v = CI, lty = 2, lwd = 4)
 ```
 
-TODO: discussion.
+The profile log-likelihood is maximized at $\widehat{\lambda} = -1.07$, and the observed 95% asymptotic CI for $\lambda$ is $[-1.33, -0.81]$. It covers $\lambda = -1$ but no other interpretable value, such as 0 or 1, so we again apply the reciprocal transformation and use the response gp100m from Part 7. This agrees with the transformation selected for the linear model in Part 7.
+
+The `lmer` function may warn that the covariates are on very different scales, e.g. curb.weight and peak.rpm are in the thousands while bore and stroke are below 5. This only concerns the numerical stability of the optimization, and the fits converge without errors.
+
+```{r}
+mixed = lmer(gp100m ~ symboling + wheel.base + length + width + height + curb.weight + log.engine.size + bore + stroke + compression.ratio + horsepower + peak.rpm + log.price + aspiration + num.of.doors + body.style + drive.wheels + engine.type + num.of.cylinders + fuel.system + (1 | make), car.t)
+summary(mixed, correlation = FALSE)
+sigma = data.frame(summary(mixed)$varcor)$sdcor
+names(sigma) = data.frame(summary(mixed)$varcor)$grp
+ICC = sigma^2 / sum(sigma^2)
+print(ICC)
+```
+
+We fit the final mixed model by restricted maximum likelihood (REML), since the maximum likelihood estimates of the variance components are biased downwards, while the REML estimates are approximately unbiased.
+
+- **Variance components**: $\widehat{\sigma}^2_{\text{make}} = 0.0772$ and $\widehat{\sigma}^2 = 0.0400$.
+- **Intraclass correlation coefficient**: $\text{ICC}_{\text{make}} = 0.0772 / (0.0772 + 0.0400) = 0.659$, so make explains 65.9% of the total variation in gp100m that is not accounted for by the fixed effects. The remaining 34.1% is residual variation within makes.
+- **Another interpretation**: the ICC is the correlation between the gp100m values of two different cars of the same make with the same covariate values. Two cars from the same manufacturer therefore have strongly correlated fuel consumption, even after accounting for all their measured characteristics.
+
+Finally, we test the significance of each fixed effect with a likelihood ratio test, comparing the full model with the model without that effect. Both models are fit by maximum likelihood (`REML = FALSE`), since REML likelihoods are not comparable across models with different fixed effects. Under $H_0$, the LR statistic is asymptotically $\chi^2$ distributed with degrees of freedom equal to the number of removed coefficients, i.e. 1 for a quantitative covariate and the number of levels minus 1 for a qualitative covariate.
+
+```{r}
+fixed = c(quant.t, "aspiration", "num.of.doors", "body.style", "drive.wheels", "engine.type", "num.of.cylinders", "fuel.system")
+full = lmer(gp100m ~ symboling + wheel.base + length + width + height + curb.weight + log.engine.size + bore + stroke + compression.ratio + horsepower + peak.rpm + log.price + aspiration + num.of.doors + body.style + drive.wheels + engine.type + num.of.cylinders + fuel.system + (1 | make), car.t, REML = FALSE)
+LR = matrix(0, length(fixed), 3)
+rownames(LR) = fixed
+colnames(LR) = c("LR", "df", "P-Value")
+for (j in 1:length(fixed))
+{
+  reduced = update(full, as.formula(paste(". ~ . -", fixed[j])))
+  LR[j, 1] = -2 * (logLik(reduced)[1] - logLik(full)[1])
+  LR[j, 2] = length(fixef(full)) - length(fixef(reduced))
+}
+LR[, 3] = pchisq(LR[, 1], LR[, 2], lower.tail = FALSE)
+print(LR)
+```
+
+- **Significant quantitative covariates**: compression.ratio (p-value $8.1 \cdot 10^{-8}$), horsepower (p-value $5.4 \cdot 10^{-6}$), stroke (p-value $3.0 \cdot 10^{-4}$), bore (p-value 0.014), peak.rpm (p-value 0.014), curb.weight (p-value 0.024), wheel.base (p-value 0.027) and width (p-value 0.043). horsepower, curb.weight, wheel.base, bore and peak.rpm increase fuel consumption, while compression.ratio, stroke and width decrease it.
+- **Significant qualitative covariates**: fuel.system (p-value $1.6 \cdot 10^{-5}$), engine.type (p-value 0.0057), num.of.cylinders (p-value 0.023) and drive.wheels (p-value 0.037).
+- **Not significant**: log.price (p-value 0.058), symboling, log.engine.size, length, height, aspiration, num.of.doors and body.style.
+
+The effects of compression.ratio and fuel.system should be interpreted together: all 14 cars with an indirect injection (idi) fuel system are diesel cars with compression ratios above 20, while all other cars have compression ratios below 12. The large positive coefficient of fuel.system idi largely offsets the negative effect of their much higher compression ratio.
+
+Unlike in the linear model of Part 8, log.price is no longer significant. Price strongly depends on the manufacturer, so once the random effect of make accounts for the differences between manufacturers, price carries little additional information about fuel consumption.

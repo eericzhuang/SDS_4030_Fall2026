@@ -1,7 +1,46 @@
 # Part 13: Global Testing
 
-```{r part13}
-# TODO
+We fit a linear model for gp100m with all 13 transformed quantitative covariates and all 8 qualitative covariates, treating make as a fixed effect and ignoring interactions. We want to test the global null hypothesis that none of the 21 covariates has an effect on gp100m against the alternative that at least one of them does.
+
+To test each covariate as a whole, we need one p-value per covariate. For a quantitative covariate, this is the t test of its coefficient. A qualitative covariate with $L$ levels has $L - 1$ coefficients, so we test them jointly. We use `drop1`, which performs a partial F test for each covariate by comparing the full model with the model without that covariate, keeping all other covariates. For a quantitative covariate, this partial F test is equivalent to the t test. This gives $m = 21$ p-values $p_1, p_2, \dots, p_m$, to which we apply three global testing methods at global significance level $\alpha = 0.05$:
+
+- **Bonferroni test**: reject the global null hypothesis if $\min_j p_j < \alpha / m$. This is valid for any dependence among the p-values.
+- **Fisher's combination test**: if the p-values are independent, $F = -2 \sum_{j=1}^m \log p_j \sim \chi^2_{2m}$ under the global null hypothesis, so we reject it if $F > \chi^2_{2m; \alpha}$.
+- **Simes test**: reject the global null hypothesis if $p_{(j)} \leq j\alpha/m$ for at least one $j$, where $p_{(1)} \leq \cdots \leq p_{(m)}$ are the ordered p-values. This is valid if the p-values are not negatively dependent.
+
+```{r}
+fit.all = lm(gp100m ~ symboling + wheel.base + length + width + height + curb.weight + log.engine.size + bore + stroke + compression.ratio + horsepower + peak.rpm + log.price + make + aspiration + num.of.doors + body.style + drive.wheels + engine.type + num.of.cylinders + fuel.system, car.t)
+summary(fit.all)
+D = drop1(fit.all, test = "F")
+pvalues = D[-1, "Pr(>F)"]
+names(pvalues) = rownames(D)[-1]
+m = length(pvalues)
+sort(signif(pvalues, 3))
+Bonf = min(pvalues)
+print(c(Bonf, alpha / m))
+print(Bonf < alpha / m)
+Fisher = -2 * sum(log(pvalues))
+print(c(Fisher, qchisq(1 - alpha, 2 * m)))
+print(Fisher > qchisq(1 - alpha, 2 * m))
+Simes = sum(pvalues[order(pvalues)] <= (1:m) * alpha / m)
+print(Simes)
+print(Simes > 0)
+c(min(m * Bonf, 1), pchisq(Fisher, 2 * m, lower.tail = FALSE), min(m * pvalues[order(pvalues)] / (1:m)))
 ```
 
-TODO: discussion.
+The full model has 50 coefficients, all of which can be estimated, and it explains $R^2 = 97.4\%$ of the variation in gp100m. Its overall F test gives $F = 96.2$ on 49 and 127 degrees of freedom (p-value $2.3 \cdot 10^{-80}$).
+
+| Method | Test Statistic | Rejection Threshold | Global P-Value |
+|--------|----------------|---------------------|----------------|
+| Bonferroni | $\min_j p_j = 2.5 \cdot 10^{-7}$ | $\alpha / m = 0.0024$ | $5.2 \cdot 10^{-6}$ |
+| Fisher | $F = 170.2$ | $\chi^2_{42; 0.05} = 58.1$ | $2.3 \cdot 10^{-17}$ |
+| Simes | 9 ordered p-values satisfy $p_{(j)} \leq j\alpha/m$ | at least 1 | $5.2 \cdot 10^{-6}$ |
+
+All three methods reject the global null hypothesis by a wide margin, so at least one covariate has a significant effect on gp100m. The global p-values in the last column are the smallest global significance levels at which each method would still reject: $m \min_j p_j$ for Bonferroni, $P(\chi^2_{2m} > F)$ for Fisher and $\min_j m p_{(j)} / j$ for Simes.
+
+- **Bonferroni**: it only uses the smallest p-value, which belongs to make ($2.5 \cdot 10^{-7}$). It is valid for any dependence among the p-values, but it ignores all the other evidence, so it is the most conservative method when several covariates have effects.
+- **Simes**: it uses all the ordered p-values and is always at least as powerful as Bonferroni. Here 9 of them fall below their thresholds, but its global p-value equals the Bonferroni one, since the smallest p-value already gives the strongest evidence.
+- **Fisher**: it combines the evidence from all 21 p-values, so it gives by far the smallest global p-value, since 9 covariates have p-values below 0.01. However, it assumes independent p-values, which does not hold here: all 21 tests use the same data and the same residual variance estimate, and many covariates are strongly correlated (Part 11). Its global p-value is therefore not reliable, although the conclusion is the same.
+- **Overall F test**: it tests the same global null hypothesis directly through the joint distribution of all coefficients, so it does not need any assumption about the dependence among the individual p-values. It gives the strongest evidence of all.
+
+Since the global null hypothesis is rejected, Part 14 determines which of the 21 covariates have significant effects.

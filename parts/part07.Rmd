@@ -58,7 +58,7 @@ BC = boxcox(fit0, lambda)
 range(BC$x[BC$y > max(BC$y) - qchisq(alpha, 1, lower.tail = FALSE) / 2])
 ```
 
-The observed 95% asymptotic CI for $\lambda$ is $[-1.08, -0.56]$, which `boxcox` confirms. It covers $\lambda = -1$, so we apply the reciprocal transformation. This transformation also has a direct physical meaning: $1/\text{city.mpg}$ is the fuel consumption in gallons per mile. We use the response $\text{gp100m} = 100/\text{city.mpg}$, the gallons needed to drive 100 miles in the city. Rescaling the reciprocal by a constant does not change the fit or any test. The CI also covers $\lambda = -0.5$, but $1/\sqrt{\text{city.mpg}}$ has no meaningful interpretation.
+The observed 95% asymptotic CI for $\lambda$ is $[-1.08, -0.56]$, which `boxcox` confirms. It covers $\lambda = -1$, so we apply the reciprocal transformation. This transformation also has a direct physical meaning: $1/\text{city.mpg}$ is the fuel consumption in gallons per mile. We use the response $\text{gp100m} = 100/\text{city.mpg}$, the gallons needed to drive 100 miles in the city. Rescaling the reciprocal by a constant does not change the fit or any test.
 
 ```{r}
 car.t$gp100m = 100 / car$city.mpg

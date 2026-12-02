@@ -1,9 +1,85 @@
-# Part 8: Interaction Effects
+# Part 8: Interaction Effects with drive.wheels
 
-Team qualitative covariate: `drive.wheels` (interactions with all quantitative covariates).
+We investigate whether the effects of the quantitative covariates on gp100m differ across the levels of drive.wheels: forward-wheel drive (fwd, 112 cars), rear-wheel drive (rwd, 57 cars) and four-wheel drive (4wd, only 8 cars). We use fwd as the reference level, since it is by far the largest group. Because drive.wheels has 3 levels, each interaction with a quantitative covariate has 2 coefficients, so we test each interaction as a whole with the F tests from `anova`. At each step, we remove the least significant term among the interactions and the main effects which are no longer part of any interaction.
 
-```{r part08}
-# TODO
+```{r}
+car.t$drive.wheels = relevel(car.t$drive.wheels, "fwd")
+table(car.t$drive.wheels)
+fit.int = lm(gp100m ~ drive.wheels * (symboling + wheel.base + length + width + height + curb.weight + log.engine.size + bore + stroke + compression.ratio + horsepower + peak.rpm + log.price), car.t)
+anova(fit.int)
+fit.int = update(fit.int, . ~ . - drive.wheels:horsepower)
+anova(fit.int)
+fit.int = update(fit.int, . ~ . - drive.wheels:log.engine.size)
+anova(fit.int)
+fit.int = update(fit.int, . ~ . - drive.wheels:width)
+anova(fit.int)
+fit.int = update(fit.int, . ~ . - drive.wheels:height)
+anova(fit.int)
+fit.int = update(fit.int, . ~ . - drive.wheels:bore)
+anova(fit.int)
+fit.int = update(fit.int, . ~ . - drive.wheels:log.price)
+anova(fit.int)
+fit.int = update(fit.int, . ~ . - drive.wheels:stroke)
+anova(fit.int)
+fit.int = update(fit.int, . ~ . - drive.wheels:length)
+anova(fit.int)
+fit.int = update(fit.int, . ~ . - drive.wheels:symboling)
+anova(fit.int)
+fit.int = update(fit.int, . ~ . - bore)
+anova(fit.int)
+fit.int = update(fit.int, . ~ . - drive.wheels:wheel.base)
+anova(fit.int)
 ```
 
-TODO: discussion.
+The full model allows a separate intercept and 13 separate slopes for each drive type. For 4wd, this requires 14 parameters from only 8 cars, so some interaction coefficients cannot be estimated and are reported as `NA`. The `anova` F tests account for this by testing those interactions with fewer degrees of freedom. As we remove interactions, the model becomes fully estimable.
+
+| Step | Term Removed | P-Value |
+|------|--------------|---------|
+| 1 | drive.wheels:horsepower | 0.851 |
+| 2 | drive.wheels:log.engine.size | 0.638 |
+| 3 | drive.wheels:width | 0.588 |
+| 4 | drive.wheels:height | 0.587 |
+| 5 | drive.wheels:bore | 0.724 |
+| 6 | drive.wheels:log.price | 0.472 |
+| 7 | drive.wheels:stroke | 0.454 |
+| 8 | drive.wheels:length | 0.377 |
+| 9 | drive.wheels:symboling | 0.341 |
+| 10 | bore | 0.332 |
+| 11 | drive.wheels:wheel.base | 0.079 |
+
+After step 5, bore is no longer part of any interaction, so it becomes a candidate for removal, and at step 10 it is the least significant term. The remaining interactions of drive.wheels with curb.weight (p-value 0.0015), compression.ratio (p-value 0.0052) and peak.rpm (p-value $4.3 \cdot 10^{-4}$) are all significant at the 5% level.
+
+All remaining main effects which are not part of an interaction now appear highly significant in `anova`. However, `anova` performs sequential tests, so each p-value depends on the order of the terms: each main effect is tested only against the terms listed above it. For example, wheel.base has a sequential p-value below $2.2 \cdot 10^{-16}$, since it enters right after drive.wheels and symboling. To obtain tests which do not depend on the order, we use `drop1`, which performs a partial F test for each term by comparing the model with and without that term while keeping all other terms. For the main effects, which are single coefficients, these partial F tests are equivalent to the t tests from `summary`, so we use the t tests to remove the main effects which are neither significant nor part of an interaction.
+
+```{r}
+drop1(fit.int, test = "F")
+fit.int = update(fit.int, . ~ . - width)
+fit.int = update(fit.int, . ~ . - height)
+fit.int = update(fit.int, . ~ . - log.engine.size)
+summary(fit.int)
+```
+
+- **Interactions**: all three remain significant when tested last (p-values $5.3 \cdot 10^{-5}$, $1.6 \cdot 10^{-4}$ and $4.3 \cdot 10^{-4}$), so the conclusion does not depend on the order of the terms.
+- **Main effects**: we remove width (p-value 0.957), height (p-value 0.853) and log.engine.size (p-value 0.097) one at a time. We keep drive.wheels, curb.weight, compression.ratio and peak.rpm regardless of their own p-values, since they are part of the significant interactions.
+- **Robustness**: the interactions with compression.ratio and peak.rpm are selected regardless of the testing approach. If we use partial F tests from `drop1` throughout the whole elimination instead, the interaction with log.engine.size is retained in place of the interaction with curb.weight. These two covariates are very strongly correlated (correlation 0.91), since heavier cars tend to have larger engines, so the data cannot clearly separate which of them interacts with drive.wheels.
+
+The final model explains $R^2 = 95.3\%$ of the variation in gp100m:
+$$\text{gp100m}_i = \beta_0 + \sum_{j} \beta_j X_{ij} + \gamma_1 D_{i,\text{4wd}} + \gamma_2 D_{i,\text{rwd}} + \sum_{k} \left(\delta_k + \theta_{k,\text{4wd}} D_{i,\text{4wd}} + \theta_{k,\text{rwd}} D_{i,\text{rwd}}\right) Z_{ik} + \varepsilon_i,$$
+where $X_{ij}$ are symboling, wheel.base, length, stroke, horsepower and log.price, and $Z_{ik}$ are curb.weight, compression.ratio and peak.rpm.
+
+- **Intercept** ($\widehat{\beta}_0 = -4.83$): the average gp100m of a fwd car with all covariates equal to 0. No car has these values, so this is an extrapolation without practical meaning.
+- **Quantitative covariate without an interaction**, e.g. horsepower ($\widehat{\beta} = 0.0110$): for every drive type, one extra unit of horsepower increases the average fuel consumption by 0.011 gallons per 100 miles, holding all other covariates fixed. symboling, wheel.base and horsepower have positive effects, while length and stroke have negative effects.
+- **Log-transformed covariate**, i.e. log.price ($\widehat{\beta} = 0.534$): a 1% increase in price increases the average gp100m by about $0.534/100 = 0.0053$, holding all other covariates fixed.
+- **Quantitative covariate with an interaction**, e.g. curb.weight ($\widehat{\delta} = 0.00112$): for fwd cars, 100 extra pounds increase the average gp100m by 0.112, holding all other covariates fixed.
+- **Drive type dummy**, e.g. rwd ($\widehat{\gamma}_2 = 2.69$): the difference in average gp100m between rwd and fwd cars when curb.weight, compression.ratio and peak.rpm are all equal to 0. Because of the interactions, this difference changes with these covariates, so this coefficient is not meaningful on its own.
+- **Interaction**, e.g. rwd:curb.weight ($\widehat{\theta} = -0.00043$): the effect of 100 extra pounds is 0.043 smaller for rwd cars than for fwd cars, i.e. $100 \times (0.00112 - 0.00043) = 0.069$ gallons per 100 miles.
+
+The slopes of the interacting covariates for each drive type are:
+
+| Slope | fwd | rwd | 4wd |
+|-------|-----|-----|-----|
+| curb.weight | 0.00112 | 0.00069 | $-0.00026$ |
+| compression.ratio | $-0.049$ | $-0.094$ | 0.244 |
+| peak.rpm | 0.00015 | $-0.00012$ | 0.00126 |
+
+Weight increases fuel consumption much more for fwd cars than for rwd cars, and a higher compression ratio reduces fuel consumption for both, more strongly for rwd cars. The 4wd slopes should be interpreted with caution: they are estimated from only 8 cars, all of which have compression ratios between 7.7 and 9.0, so they are much less reliable than the fwd and rwd slopes.

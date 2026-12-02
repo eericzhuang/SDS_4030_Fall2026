@@ -1,7 +1,61 @@
-# Part 14: Multiple Testing
+# Part 14: Multiple Testing Corrections
 
-```{r part14}
-# TODO
+Part 13 showed that at least one of the 21 covariates has a significant effect on gp100m. To determine which ones, we cannot simply compare each of the $m = 21$ p-values from Part 13 with $\alpha = 0.05$, since the probability of at least one false rejection would then be far above 5%. We apply three multiple testing procedures, each of which produces adjusted p-values that we compare with $\alpha = 0.05$:
+
+- **Holm-Bonferroni procedure**: the ordered adjusted p-values are $\widetilde{p}_{(j)} = \min\left(\max_{k \leq j} (m - k + 1) p_{(k)}, 1\right)$. It controls the family-wise error rate (FWER), i.e. the probability of at least one false rejection, at level $\alpha$ for any dependence among the p-values.
+- **Benjamini-Hochberg procedure**: the ordered adjusted p-values are $\widetilde{p}_{(j)} = \min\left(\min_{k \geq j} m p_{(k)} / k, 1\right)$. It controls the false discovery rate (FDR), i.e. the expected proportion of false rejections among all rejections, at level $\alpha$, provided that the p-values are not negatively dependent.
+- **Benjamini-Yekutieli procedure**: the ordered adjusted p-values are $\widetilde{p}_{(j)} = \min\left(\min_{k \geq j} m c_m p_{(k)} / k, 1\right)$ with $c_m = \sum_{j=1}^m 1/j$. It controls the FDR at level $\alpha$ for any dependence among the p-values.
+
+We compute the adjusted p-values from their definitions and confirm them with `p.adjust`.
+
+```{r}
+HB = numeric(m)
+for (j in 1:m)
+{
+  HB[j] = min(max((m - (1:j) + 1) * pvalues[order(pvalues)][1:j]), 1)
+}
+HB = HB[order(order(pvalues))]
+HB = p.adjust(pvalues, "holm")
+BH = numeric(m)
+for (j in 1:m)
+{
+  BH[j] = min(min(m * pvalues[order(pvalues)][j:m] / (j:m)), 1)
+}
+BH = BH[order(order(pvalues))]
+BH = p.adjust(pvalues, "BH")
+BY = numeric(m)
+for (j in 1:m)
+{
+  BY[j] = min(min(m * sum(1 / (1:m)) * pvalues[order(pvalues)][j:m] / (j:m)), 1)
+}
+BY = BY[order(order(pvalues))]
+BY = p.adjust(pvalues, "BY")
+adjusted = cbind(Unadjusted = pvalues, Holm = HB, BH = BH, BY = BY)
+signif(adjusted[order(pvalues), ], 3)
+colSums(adjusted < alpha)
 ```
 
-TODO: discussion.
+| Covariate | Unadjusted | Holm | BH | BY |
+|-----------|------------|------|----|----|
+| make | $2.5 \cdot 10^{-7}$ | $5.2 \cdot 10^{-6}$ | $5.2 \cdot 10^{-6}$ | $1.9 \cdot 10^{-5}$ |
+| horsepower | $3.2 \cdot 10^{-5}$ | $6.3 \cdot 10^{-4}$ | $3.3 \cdot 10^{-4}$ | 0.0012 |
+| compression.ratio | $4.9 \cdot 10^{-5}$ | $9.2 \cdot 10^{-4}$ | $3.4 \cdot 10^{-4}$ | 0.0012 |
+| fuel.system | 0.0010 | 0.018 | 0.0047 | 0.017 |
+| stroke | 0.0011 | 0.019 | 0.0047 | 0.017 |
+| num.of.cylinders | 0.0029 | 0.046 | 0.010 | 0.037 |
+| peak.rpm | 0.0065 | 0.098 | 0.019 | 0.070 |
+| bore | 0.0079 | 0.110 | 0.019 | 0.070 |
+| engine.type | 0.0083 | 0.110 | 0.019 | 0.070 |
+| wheel.base | 0.041 | 0.497 | 0.087 | 0.317 |
+| **Significant effects** | **10** | **6** | **9** | **6** |
+
+The remaining 11 covariates are not significant under any method.
+
+- **No correction**: 10 covariates are significant at the 5% level, but with 21 tests, some of these rejections may well be false.
+- **Holm-Bonferroni**: 6 covariates remain significant, namely make, horsepower, compression.ratio, fuel.system, stroke and num.of.cylinders. This is the strictest type of control, since it limits the probability of making even a single false rejection to 5%.
+- **Benjamini-Hochberg**: 9 covariates are significant, adding peak.rpm, bore and engine.type to the Holm-Bonferroni set. Controlling the FDR is less strict than controlling the FWER, since it allows a small proportion of false rejections, so this procedure has more power. Only wheel.base loses its significance compared to no correction.
+- **Benjamini-Yekutieli**: it selects the same 6 covariates as Holm-Bonferroni. To be valid under any dependence, it multiplies the Benjamini-Hochberg adjusted p-values by $c_{21} = 3.65$, which makes it as strict as Holm-Bonferroni here.
+
+The choice between Benjamini-Hochberg and Benjamini-Yekutieli depends on the dependence among the p-values. All 21 tests use the same data and the same residual variance estimate, and many covariates are strongly correlated (Part 11), so the p-values are dependent, and some of them may be negatively dependent. Since the Benjamini-Hochberg guarantee requires p-values which are not negatively dependent, the Benjamini-Yekutieli procedure is the safer choice for FDR control here. Overall, make, horsepower, compression.ratio, fuel.system, stroke and num.of.cylinders are significant under every procedure, so they are the most reliable findings.
+
+Some covariates which were significant in earlier parts, such as curb.weight and log.price, are not significant here. This model also contains make and all other qualitative covariates, and curb.weight and log.price are strongly related to them, e.g. luxury makes produce heavier and more expensive cars. Once these covariates are included, curb.weight and log.price add little information of their own, which agrees with the collinearity found in Part 11.
