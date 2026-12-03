@@ -29,7 +29,6 @@ library(lme4)
 library(lmerTest)
 library(glmnet)
 library(leaps)
-library(multcomp)
 library(qqconf)
 ```
 

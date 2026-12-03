@@ -1,6 +1,6 @@
 # Part 13: Global Testing
 
-We fit a linear model for gp100m with all 13 transformed quantitative covariates and all 8 qualitative covariates, treating make as a fixed effect and ignoring interactions. We want to test the global null hypothesis that none of the 21 covariates has an effect on gp100m against the alternative that at least one of them does.
+We fit a linear model for gp100m with all 13 transformed quantitative covariates and all 8 qualitative covariates, treating make as a fixed effect and ignoring interactions. We want to test the global null hypothesis that none of the 21 covariates has an effect on gp100m against the alternative hypothesis that at least one of them does.
 
 To test each covariate as a whole, we need one p-value per covariate. For a quantitative covariate, this is the t test of its coefficient. A qualitative covariate with $L$ levels has $L - 1$ coefficients, so we test them jointly. We use `drop1`, which performs a partial F test for each covariate by comparing the full model with the model without that covariate, keeping all other covariates. For a quantitative covariate, this partial F test is equivalent to the t test. This gives $m = 21$ p-values $p_1, p_2, \dots, p_m$, to which we apply three global testing methods at global significance level $\alpha = 0.05$:
 
@@ -28,7 +28,7 @@ print(Simes > 0)
 c(min(m * Bonf, 1), pchisq(Fisher, 2 * m, lower.tail = FALSE), min(m * pvalues[order(pvalues)] / (1:m)))
 ```
 
-The full model has 50 coefficients, all of which can be estimated, and it explains $R^2 = 97.4\%$ of the variation in gp100m. Its overall F test gives $F = 96.2$ on 49 and 127 degrees of freedom (p-value $2.3 \cdot 10^{-80}$).
+The full model has 50 coefficients, which can all be estimated, and it explains $R^2 = 97.4\%$ of the variation in gp100m. Its overall F test gives $F = 96.2$ on 49 and 127 degrees of freedom (p-value $=2.3 \cdot 10^{-80}$).
 
 | Method | Test Statistic | Rejection Threshold | Global P-Value |
 |--------|----------------|---------------------|----------------|

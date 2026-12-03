@@ -5,7 +5,7 @@ $$S^2 = \frac{1}{n - K} \sum_{i=1}^n \left(Y_i - \widehat{\mu}_{\text{make}_i}\r
 where $K = 19$. The number of cars per make is very unbalanced, from 1 car (isuzu) to 32 cars (toyota), so the standard error of each difference depends on the sizes of the two groups:
 $$\text{SE}(\widehat{\mu}_k - \widehat{\mu}_\ell) = S \sqrt{\frac{1}{n_k} + \frac{1}{n_\ell}}.$$
 
-If we construct 171 separate 95% CIs, the probability that at least one of them misses its true difference, i.e. the family-wise error rate (FWER), is far above 5%. We therefore compare three types of CIs of the form $\widehat{\mu}_k - \widehat{\mu}_\ell \pm c \cdot \text{SE}(\widehat{\mu}_k - \widehat{\mu}_\ell)$:
+If we construct 171 separate 95% CIs, the probability that at least one of them misses its true difference, also known as the family-wise error rate (FWER), is far above 5%. We therefore compare three types of CIs of the form $\widehat{\mu}_k - \widehat{\mu}_\ell \pm c \cdot \text{SE}(\widehat{\mu}_k - \widehat{\mu}_\ell)$:
 
 - **No correction**: $c = t_{n-K; \alpha/2}$, which only controls the error rate of each CI separately.
 - **Tukey's method**: $c = R_{K, n-K; \alpha} / \sqrt{2}$, where $R_{K, n-K; \alpha}$ is the upper $\alpha$-quantile of the studentized range distribution. It controls the FWER at 5% for the family of all pairwise comparisons. With unequal group sizes, this is known as the Tukey-Kramer method.
@@ -42,7 +42,7 @@ c(sum(CI[, 1] > 0 | CI[, 2] < 0), sum(Tukey[, 1] > 0 | Tukey[, 2] < 0), sum(Sche
 round(Tukey[Tukey[, 1] > 0 | Tukey[, 2] < 0, ], 2)
 ```
 
-The overall F test strongly rejects the hypothesis that all makes have the same average gp100m (p-value below $2.2 \cdot 10^{-16}$). The average gp100m ranges from 2.63 gallons per 100 miles for chevrolet to 6.67 for jaguar. Since there are 171 CIs, we report the number of CIs which exclude zero and list the pairs which remain significant under Tukey's method.
+The overall F test strongly rejects the hypothesis that all makes have the same average gp100m (p-value below $2.2 \cdot 10^{-16}$). The average gp100m ranges from 2.63 for chevrolet to 6.67 for jaguar. Since there are 171 CIs, we report the number of CIs which exclude zero and list the pairs which remain significant under Tukey's method.
 
 | Method | Multiplier $c$ | Significant Pairs |
 |--------|----------------|-------------------|
@@ -51,8 +51,8 @@ The overall F test strongly rejects the hypothesis that all makes have the same 
 | Scheffé | 5.48 | 7 |
 
 - **No correction**: 93 of the 171 differences are significant. However, even if no make differed from any other, we would expect about $171 \times 0.05 \approx 8.6$ false discoveries, and the probability of at least one false discovery would be close to 1.
-- **Tukey's method**: the multiplier increases from 1.98 to 3.58, so every CI is about 1.8 times wider, and 53 differences remain significant with a FWER of at most 5%. All of them separate the luxury and performance makes (jaguar, porsche, mercedes-benz, bmw, audi, volvo and saab) from the economy makes (chevrolet, dodge, honda, mazda, plymouth, toyota, volkswagen, nissan, subaru and mitsubishi), with higher fuel consumption for the luxury and performance makes.
-- **Lost significance**: 40 differences are significant without correction but not under Tukey's method. Many of them involve makes with very few cars, such as alfa-romero (3 cars), isuzu (1 car) or chevrolet and jaguar (2 cars each), whose means have large standard errors.
+- **Tukey's method**: the multiplier increases from 1.98 to 3.58, so every CI is about 1.8 times wider, and 53 differences remain significant with a FWER of at most 5%. All of them separate the luxury and performance makes (jaguar, porsche, mercedes-benz, bmw, audi, volvo, and saab) from the economy makes (chevrolet, dodge, honda, mazda, plymouth, toyota, volkswagen, nissan, subaru, and mitsubishi), with higher fuel consumption for the luxury and performance makes.
+- **Lost significance**: 40 differences are significant without correction but not under Tukey's method. Many of them involve makes with very few cars, such as alfa-romero (3 cars), isuzu (1 car), or chevrolet and jaguar (2 cars each), whose means have large standard errors.
 - **Scheffé's method**: only 7 differences remain significant. Scheffé's method protects against all possible contrasts, not just pairwise comparisons, so it is overly conservative here.
 
 These comparisons assume normally distributed responses with a common variance within each make. Part 7 showed that the reciprocal transformation makes normality reasonable, and Part 2 found no evidence of different residual variances across makes.
