@@ -34,6 +34,7 @@ Part 7 creates the hand-off objects for Parts 8-15:
 - `parts/partNN.Rmd`: one file per required question (they run in order and share one R session, so objects from earlier parts are available later)
 - `data/car.txt`: the data set
 - `references.bib`: bibliography (every consulted source goes here)
+- `presentation/slides.pdf`: slides for the 10-minute presentation (17 slides plus 3 appendix slides of R output)
 - `R/packages.R`: installs required packages
 
 ## Usage
