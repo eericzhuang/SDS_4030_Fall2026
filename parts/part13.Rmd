@@ -36,7 +36,7 @@ The full model has 50 coefficients, which can all be estimated, and it explains 
 | Fisher | $F = 170.2$ | $\chi^2_{42; 0.05} = 58.1$ | $2.3 \cdot 10^{-17}$ |
 | Simes | 9 ordered p-values satisfy $p_{(j)} \leq j\alpha/m$ | at least 1 | $5.2 \cdot 10^{-6}$ |
 
-All three methods reject the global null hypothesis by a wide margin, so at least one covariate has a significant effect on gp100m. The global p-values in the last column are the smallest global significance levels at which each method would still reject: $m \min_j p_j$ for Bonferroni, $P(\chi^2_{2m} > F)$ for Fisher and $\min_j m p_{(j)} / j$ for Simes.
+All three methods reject the global null hypothesis by a wide margin, so at least one covariate has a significant effect on gp100m. The global p-values in the last column are the smallest global significance levels at which each method would still reject: $m \min_j p_j$ for Bonferroni, $P(\chi^2_{2m} > F)$ for Fisher, and $\min_j m p_{(j)} / j$ for Simes.
 
 - **Bonferroni**: it only uses the smallest p-value, which belongs to make ($2.5 \cdot 10^{-7}$). It is valid for any dependence among the p-values, but it ignores all the other evidence, so it is the most conservative method when several covariates have effects.
 - **Simes**: it uses all the ordered p-values and is always at least as powerful as Bonferroni. Here 9 of them fall below their thresholds, but its global p-value equals the Bonferroni one, since the smallest p-value already gives the strongest evidence.

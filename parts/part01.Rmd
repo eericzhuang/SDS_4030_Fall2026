@@ -1,3 +1,55 @@
+# Exploratory Data Analysis
+
+We first summarize the response and the 13 quantitative covariates, and look at the distribution of city.mpg.
+
+```{r}
+stats = t(sapply(car[, c(response, quant)], function(x) {c(Mean = mean(x), SD = sd(x), Min = min(x), Max = max(x))}))
+round(stats, 2)
+hist(car$city.mpg, breaks = seq(14, 50, 4), xlab = "City MPG", main = NA)
+```
+
+- **Response**: city.mpg ranges from 14 to 49 with a mean of 25.5. Its distribution is right-skewed: most cars get between 18 and 34 mpg, and only two get more than 42 mpg.
+- **Covariates**: price and engine.size have long right tails, with maxima of 45,400 and 308 compared to means of 13,062 and 126.7. compression.ratio ranges from 7 to 23, although most cars are below 10.
+
+Next, we look at how city.mpg relates to curb.weight, drive.wheels, and compression.ratio.
+
+```{r, fig.width = 6.5, fig.height = 3}
+par(mfrow = c(1, 3))
+plot(city.mpg ~ curb.weight, car, col = as.numeric(drive.wheels), pch = 16, cex = 0.5, xlab = "Curb Weight", ylab = "City MPG")
+legend("topright", levels(car$drive.wheels), col = 1:3, pch = 16)
+boxplot(city.mpg ~ drive.wheels, car, xlab = "Drive Wheels", ylab = "City MPG", pch = 16, cex = 0.5)
+plot(city.mpg ~ compression.ratio, car, col = 1 + (fuel.system == "idi"), pch = 16, cex = 0.5, xlab = "Compression Ratio", ylab = "City MPG")
+legend("topright", c("Other", "idi"), col = 1:2, pch = 16)
+```
+
+- **curb.weight**: heavier cars have a lower city.mpg (correlation of $-0.79$), and the decrease flattens out for heavier cars, so the relationship is curved rather than linear.
+- **drive.wheels**: fwd cars have the highest median city.mpg (28, compared to 20 for rwd and 24 for 4wd), but they also tend to be lighter.
+- **compression.ratio**: the values form two clusters. The 14 cars with an indirect injection (idi) fuel system have compression ratios above 20 and a higher median city.mpg (32, compared to 25 for all other cars).
+
+```{r, fig.width = 6, fig.height = 6}
+R = cor(car[, c(response, quant)])
+k = ncol(R)
+par(mar = c(8, 8, 1, 1))
+image(1:k, 1:k, R[, k:1], col = hcl.colors(20, "Blue-Red"), zlim = c(-1, 1), axes = FALSE, xlab = "", ylab = "")
+text(rep(1:k, k), rep(k:1, each = k), round(R, 2), cex = 0.55)
+axis(1, 1:k, colnames(R), las = 2, cex.axis = 0.7)
+axis(2, k:1, colnames(R), las = 1, cex.axis = 0.7)
+sort(round(cor(car[, quant], car$city.mpg)[, 1], 2))
+```
+
+The heatmap shows the correlations among city.mpg and the 13 quantitative covariates, with blue for negative and red for positive correlations, and each correlation printed in its cell.
+
+- **Correlations with city.mpg**: the strongest are horsepower ($-0.86$), curb.weight ($-0.79$), and engine.size ($-0.74$). compression.ratio is the only covariate with a clearly positive correlation (0.34).
+- **Correlations among the covariates**: curb.weight, engine.size, horsepower, and price are strongly correlated with each other (correlations between 0.81 and 0.90), and they are also strongly correlated with length and width. We return to this collinearity in Part 11.
+
+```{r}
+plot(city.mpg ~ engine.size, car, pch = 16, cex = 0.5, xlab = "Engine Size", ylab = "City MPG")
+abline(lm(city.mpg ~ engine.size, car), lty = 2, lwd = 2)
+cor(car$engine.size, car$city.mpg)
+```
+
+On its own, engine.size has a strong negative relationship with city.mpg (correlation of $-0.74$), which we compare with its coefficient in the full model of Part 1.
+
 # Part 1: Exact and Asymptotic Tests of Linear Constraints
 
 ```{r}

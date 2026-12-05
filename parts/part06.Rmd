@@ -55,3 +55,11 @@ legend("topright", c("Theoretical Distribution", "Theoretical Quantiles", "Empir
 ```
 
 The observed statistic is $t = -2.06$, with a theoretical p-value of 0.041 under $t_{163}$. The permutation p-value is 0.040, which is very close. Both are below 0.05, so we reject $H_0$: length has a significant negative effect on city.mpg after adjusting for the other covariates. The permutation distribution closely follows the $t_{163}$ density, and the empirical 2.5% and 97.5% quantiles are close to the theoretical ones. Even though normality is doubtful, the theoretical null distributions are good approximations here. The permutation test does not resolve the disagreement between OLS and HC3 in Part 3. Permuting the residuals treats them as identically distributed, so it also ignores the heteroscedasticity in length.
+
+```{r}
+length.p = c(OLS = summary(fit)$coefficients["length", 4], Permutation = pvalue, WLS = summary(WLS)$coefficients["length", 4], HC3 = test["length", 4])
+dotchart(length.p, xlim = c(0, 0.1), pch = 16, xlab = "P-Value for length")
+abline(v = alpha, lty = 2, lwd = 2)
+```
+
+The dot chart compares the p-values for length from Parts 1 to 6. Only HC3 (Part 3) and WLS (Part 4), which allow the residual variance to change with length, give p-values above 0.05.

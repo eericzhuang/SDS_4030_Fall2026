@@ -24,6 +24,7 @@ nk = as.vector(table(Q))
 mu = aggregate(gp100m ~ make, car.t, mean)[, 2]
 names(mu) = levels(Q)
 sort(round(mu, 2))
+dotchart(sort(mu), pch = 16, xlab = "Average gp100m")
 S = sqrt(sum((Y - mu[Q])^2) / (n - K))
 diff = outer(mu, mu, "-")
 diff = diff[upper.tri(diff)]
@@ -42,7 +43,7 @@ c(sum(CI[, 1] > 0 | CI[, 2] < 0), sum(Tukey[, 1] > 0 | Tukey[, 2] < 0), sum(Sche
 round(Tukey[Tukey[, 1] > 0 | Tukey[, 2] < 0, ], 2)
 ```
 
-The overall F test strongly rejects the hypothesis that all makes have the same average gp100m (p-value below $2.2 \cdot 10^{-16}$). The average gp100m ranges from 2.63 for chevrolet to 6.67 for jaguar. Since there are 171 CIs, we report the number of CIs which exclude zero and list the pairs which remain significant under Tukey's method.
+The overall F test strongly rejects the hypothesis that all makes have the same average gp100m (p-value below $2.2 \cdot 10^{-16}$). The dot chart shows that the average gp100m ranges from 2.63 for chevrolet to 6.67 for jaguar. Since there are 171 CIs, we report the number of CIs which exclude zero and list the pairs which remain significant under Tukey's method.
 
 | Method | Multiplier $c$ | Significant Pairs |
 |--------|----------------|-------------------|

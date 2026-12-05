@@ -34,7 +34,7 @@ library(qqconf)
 
 <!-- ===== First half: Data + Parts 1-7 (original variables) ===== -->
 
-# Data
+# The Data
 
 ```{r data}
 car = read.table("data/car.txt", header = TRUE)

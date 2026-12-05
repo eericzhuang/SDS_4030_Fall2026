@@ -68,9 +68,9 @@ LR[, 3] = pchisq(LR[, 1], LR[, 2], lower.tail = FALSE)
 print(LR)
 ```
 
-- **Significant quantitative covariates**: compression.ratio (p-value $8.1 \cdot 10^{-8}$), horsepower (p-value $5.4 \cdot 10^{-6}$), stroke (p-value $3.0 \cdot 10^{-4}$), bore (p-value 0.014), peak.rpm (p-value 0.014), curb.weight (p-value 0.024), wheel.base (p-value 0.027) and width (p-value 0.043). horsepower, curb.weight, wheel.base, bore and peak.rpm increase fuel consumption, while compression.ratio, stroke and width decrease it.
-- **Significant qualitative covariates**: fuel.system (p-value $1.6 \cdot 10^{-5}$), engine.type (p-value 0.0057), num.of.cylinders (p-value 0.023) and drive.wheels (p-value 0.037).
-- **Not significant**: log.price (p-value 0.058), symboling, log.engine.size, length, height, aspiration, num.of.doors and body.style.
+- **Significant quantitative covariates**: compression.ratio (p-value $8.1 \cdot 10^{-8}$), horsepower (p-value $5.4 \cdot 10^{-6}$), stroke (p-value $3.0 \cdot 10^{-4}$), bore (p-value 0.014), peak.rpm (p-value 0.014), curb.weight (p-value 0.024), wheel.base (p-value 0.027), and width (p-value 0.043). horsepower, curb.weight, wheel.base, bore, and peak.rpm increase fuel consumption, while compression.ratio, stroke, and width decrease it.
+- **Significant qualitative covariates**: fuel.system (p-value $1.6 \cdot 10^{-5}$), engine.type (p-value 0.0057), num.of.cylinders (p-value 0.023), and drive.wheels (p-value 0.037).
+- **Not significant**: log.price (p-value 0.058), symboling, log.engine.size, length, height, aspiration, num.of.doors, and body.style.
 
 The effects of compression.ratio and fuel.system should be interpreted together: all 14 cars with an indirect injection (idi) fuel system are diesel cars with compression ratios above 20, while all other cars have compression ratios below 12. The large positive coefficient of fuel.system idi largely offsets the negative effect of their much higher compression ratio.
 

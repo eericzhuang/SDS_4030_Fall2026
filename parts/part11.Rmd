@@ -5,10 +5,13 @@ We first investigate the collinearity among the 13 transformed quantitative cova
 ```{r}
 round(cor(car.t[, quant.t]), 2)
 vif(fit.t)
+par(mar = c(5, 9, 1, 1))
+barplot(sort(vif(fit.t)), horiz = TRUE, las = 1, xlab = "Variance Inflation Factor", xlim = c(0, 15))
+abline(v = 10, lty = 2, lwd = 2)
 ```
 
 - **Size and power covariates**: curb.weight, log.engine.size, horsepower, and log.price are very strongly correlated with each other (with correlations between 0.81 and 0.91), since heavier cars tend to have larger and more powerful engines and tend to be more expensive. wheel.base, length, and width are also strongly correlated with each other and with curb.weight (with correlations between 0.77 and 0.87).
-- **Variance inflation factors**: curb.weight (13.97), log.engine.size (13.53), and horsepower (10.28) exceed the common threshold of 10, and log.price (9.34), wheel.base (8.35), and length (8.07) are close to it. The variances of these coefficients are inflated by a factor of 8 to 14.
+- **Variance inflation factors**: curb.weight (13.97), log.engine.size (13.53), and horsepower (10.28) exceed the common threshold of 10, and log.price (9.34), wheel.base (8.35), and length (8.07) are close to it. The variances of these coefficients are inflated by a factor of 8 to 14, as the bar chart shows, where the dashed line marks the threshold of 10.
 - **Other covariates**: symboling, height, bore, stroke, compression.ratio, and peak.rpm have variance inflation factors below 2.2, so they are hardly affected by collinearity.
 
 Regularized regression reduces the variance of the estimated coefficients at the cost of introducing some bias. We use the `glmnet` function, which minimizes the following loss function with respect to $\beta_0$ and $\beta$:
@@ -50,13 +53,13 @@ signif(cbind(OLS = coef(ols)[-1], estimates), 3)
 signif(cbind(OLS = summary(ols)$coefficients[-1, 2], SE), 3)
 ```
 
-The optimal penalty parameters are $\lambda = 0.098$ for ridge, $\lambda = 0.033$ for elastic net and $\lambda = 0.016$ for lasso regression.
+The optimal penalty parameters are $\lambda = 0.098$ for ridge, $\lambda = 0.033$ for elastic net, and $\lambda = 0.016$ for lasso regression.
 
-- **Ridge regression**: all coefficients are shrunk, and the collinear size and power covariates share their effect more evenly. For example, curb.weight decreases from 0.00157 to 0.00063, while log.engine.size, horsepower and log.price increase from 0.480, 0.0041 and 0.118 to 0.667, 0.0075 and 0.311. All four keep positive effects, and the small negative OLS coefficient of length, which is not plausible given its positive correlation with gp100m, becomes positive.
-- **Lasso regression**: the coefficients of wheel.base, length, bore, stroke and peak.rpm are set exactly to zero, so lasso keeps 8 of the 13 covariates. Among the strongly correlated size covariates, it keeps mainly curb.weight and almost removes width (0.0016) and log.engine.size (0.077).
-- **Elastic net regression**: it lies between the two, setting wheel.base, length, bore and peak.rpm exactly to zero while keeping small coefficients for the other covariates.
-- **Common findings**: all three methods agree that curb.weight, horsepower, log.price, symboling and height increase fuel consumption, while compression.ratio decreases it, which is consistent with Parts 7 to 10.
+- **Ridge regression**: all coefficients are shrunk, and the collinear size and power covariates share their effect more evenly. For example, curb.weight decreases from 0.00157 to 0.00063, while log.engine.size, horsepower, and log.price increase from 0.480, 0.0041, and 0.118 to 0.667, 0.0075, and 0.311. All four keep positive effects, and the small negative OLS coefficient of length, which is not plausible given its positive correlation with gp100m, becomes positive.
+- **Lasso regression**: the coefficients of wheel.base, length, bore, stroke, and peak.rpm are set exactly to zero, so lasso keeps 8 of the 13 covariates. Among the strongly correlated size covariates, it keeps mainly curb.weight and almost removes width (0.0016) and log.engine.size (0.077).
+- **Elastic net regression**: it lies between the two, setting wheel.base, length, bore, and peak.rpm exactly to zero while keeping small coefficients for the other covariates.
+- **Common findings**: all three methods agree that curb.weight, horsepower, log.price, symboling, and height increase fuel consumption, while compression.ratio decreases it, which is consistent with Parts 7 to 10.
 
-For almost all covariates, the bootstrap standard errors of the regularized estimates are much smaller than the OLS standard errors, especially for the collinear covariates. For example, the standard error of wheel.base decreases from 0.0437 under OLS to 0.0142 under ridge, the standard error of log.engine.size decreases from 0.694 to 0.326 and the standard error of curb.weight decreases from 0.00073 to 0.00016. Compared to ridge, lasso and elastic net have larger standard errors for the strongly collinear curb.weight, log.engine.size, horsepower and log.price, since which of these covariates is kept changes across bootstrap samples. On the other hand, they have smaller standard errors for covariates which are often set exactly to zero, such as wheel.base, length, bore, and stroke.
+For almost all covariates, the bootstrap standard errors of the regularized estimates are much smaller than the OLS standard errors, especially for the collinear covariates. For example, the standard error of wheel.base decreases from 0.0437 under OLS to 0.0142 under ridge, the standard error of log.engine.size decreases from 0.694 to 0.326, and the standard error of curb.weight decreases from 0.00073 to 0.00016. Compared to ridge, lasso and elastic net have larger standard errors for the strongly collinear curb.weight, log.engine.size, horsepower, and log.price, since which of these covariates is kept changes across bootstrap samples. On the other hand, they have smaller standard errors for covariates which are often set exactly to zero, such as wheel.base, length, bore, and stroke.
 
 The only exception is compression.ratio, whose bootstrap standard errors (0.057 to 0.066) are much larger than its OLS standard error (0.023). Its effect is mostly identified by the diesel cars, which have much higher compression ratios, but only 2 of the 35 cars in the test set are diesel cars. Many bootstrap samples contain only one or no diesel cars, so the estimated effect of compression.ratio varies a lot across bootstrap samples. Moreover, the bootstrap standard errors only measure the variance of the regularized estimators, not their bias, so they should not be used to construct CIs or significance tests in the same way as the OLS standard errors.

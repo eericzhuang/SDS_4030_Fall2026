@@ -36,20 +36,23 @@ sub = regsubsets(Y ~ ., data.frame(Y, X)[train, ], nvmax = P)
 summary(sub)$which
 ```
 
-The cross-validated mean squared prediction error drops sharply up to 4 covariates and is smallest for 5 covariates (0.0828), after which it slowly increases, since the additional covariates add more estimation variance than they reduce bias. The curve is very flat between 4 and 5 covariates (0.0838 vs. 0.0828), so a different random split could select the 4-covariate model instead. These two models differ only in symboling. Applying best subset selection to the whole training set, the best model with 5 covariates contains symboling, curb.weight, compression.ratio, horsepower and log.price.
+The cross-validated mean squared prediction error drops sharply up to 4 covariates and is smallest for 5 covariates (0.0828), after which it slowly increases, since the additional covariates add more estimation variance than they reduce bias. The curve is very flat between 4 and 5 covariates (0.0838 vs. 0.0828), so a different random split could select the 4-covariate model instead. These two models differ only in symboling. Applying best subset selection to the whole training set, the best model with 5 covariates contains symboling, curb.weight, compression.ratio, horsepower, and log.price.
 
 ```{r}
 fit.sel = lm(Y ~ ., X[, summary(sub)$which[p, -1], drop = FALSE], test)
 summary(fit.sel)
 confint(fit.sel)
+par(mar = c(5, 9, 1, 1))
+barplot(summary(fit.sel)$coefficients[-1, 3], horiz = TRUE, las = 1, xlab = "t Statistic", xlim = c(-6, 4))
+abline(v = qt(c(alpha / 2, 1 - alpha / 2), fit.sel$df.residual), lty = 2, lwd = 2)
 ```
 
-The selected model explains $R^2 = 93.6\%$ of the variation in gp100m on the test set.
+The selected model explains $R^2 = 93.6\%$ of the variation in gp100m on the test set. The bar chart shows the t statistic of each selected covariate, with dashed lines at the critical values $\pm t_{29; 0.025}$.
 
 - **Significant effects**: curb.weight (p-value 0.0024) and compression.ratio (p-value $4.6 \cdot 10^{-5}$). Every 100 extra pounds increase the average fuel consumption by 0.127 gallons per 100 miles, while a unit increase in compression ratio decreases it by 0.085 gallons per 100 miles, holding the other covariates fixed.
-- **Not significant**: horsepower (p-value 0.075), symboling (p-value 0.11) and log.price (p-value 0.31). Their estimated effects are positive, but their 95% CIs cover zero.
+- **Not significant**: horsepower (p-value 0.075), symboling (p-value 0.11), and log.price (p-value 0.31). Their estimated effects are positive, but their 95% CIs cover zero.
 
 In the linear model with all covariates fit on the whole data set in Part 7, all 5 selected covariates are significant. However, those p-values are not valid for the selected model, since the same data would be used for selection and inference. The valid inferences on the test set are more conservative for two reasons:
 
 - **Smaller sample**: the test set contains only 35 cars, so the standard errors are larger. This is the price of valid post-selection inference.
-- **Collinearity**: curb.weight, horsepower and log.price are strongly correlated with each other (correlations between 0.81 and 0.90), since heavier cars tend to be more powerful and more expensive. This inflates their standard errors and makes it hard to separate their individual effects, which we investigate in Part 11.
+- **Collinearity**: curb.weight, horsepower, and log.price are strongly correlated with each other (correlations between 0.81 and 0.90), since heavier cars tend to be more powerful and more expensive. This inflates their standard errors and makes it hard to separate their individual effects, which we investigate in Part 11.
