@@ -35,6 +35,7 @@ Part 7 creates the hand-off objects for Parts 8-15:
 - `data/car.txt`: the data set
 - `references.bib`: bibliography (every consulted source goes here)
 - `presentation/slides.pdf`: slides for the 10-minute presentation (17 slides plus 3 appendix slides of R output)
+- `presentation/slides.pptx`: the same slides as an editable PowerPoint file (no animations)
 - `R/packages.R`: installs required packages
 
 ## Usage
