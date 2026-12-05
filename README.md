@@ -31,6 +31,7 @@ Part 7 creates the hand-off objects for Parts 8-15:
 ## Layout
 
 - `report.Rmd`: YAML, setup, data loading, bibliography; includes each part as a child document
+- `report.pdf`: the knitted report (re-knit and commit it again after changing any part)
 - `parts/partNN.Rmd`: one file per required question (they run in order and share one R session, so objects from earlier parts are available later)
 - `data/car.txt`: the data set
 - `references.bib`: bibliography (every consulted source goes here)
