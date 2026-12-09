@@ -24,7 +24,7 @@ boxplot(log(car$price), ylab = "Log of Price", pch = 16)
 
 - **engine.size and price**: the log transformation makes both distributions much more symmetric than the square root transformation does, and it has a natural interpretation for these variables (relative changes). We therefore use log(engine.size) and log(price).
 - **compression.ratio**: its boxplot shows a separate cluster of very large values. No power transformation can remove two separate clusters, so we leave it unchanged.
-- **Other covariates**: they are roughly symmetric or only mildly skewed, so we leave them unchanged.
+- **Other covariates**: most of them are roughly symmetric. horsepower, wheel.base and width have a few large values, but their skewness is milder than for engine.size and price, so we leave them unchanged and keep their coefficients in the original units. The residual plot of the transformed model below shows whether this is sufficient.
 
 Next, we select a Box-Cox transformation of the response, using the model with the transformed covariates.
 
@@ -72,7 +72,11 @@ bptest(fit.t)
 
 The transformed model explains $R^2 = 93.6\%$ of the variation in gp100m. The residual plot no longer shows the U-shaped pattern, so the linearity assumption is now reasonable. The outlier from Part 1 is gone: all standardized residuals now lie between $-3$ and $3$. The Breusch-Pagan test now gives a p-value of 0.900 instead of 0.122, so the transformation also stabilizes the variance.
 
-The signs of the coefficients flip, because a larger gp100m means lower fuel efficiency. curb.weight, horsepower, log.price and symboling increase fuel consumption, while compression.ratio decreases it. The effects of length and log.engine.size are no longer significant.
+A larger gp100m means lower fuel efficiency, so a positive coefficient now means higher fuel consumption. The significant effects of symboling, curb.weight, compression.ratio and horsepower therefore change sign but keep their meaning: curb.weight, horsepower and symboling increase fuel consumption, while compression.ratio decreases it. Three conclusions change:
+
+- **engine.size**: in Part 1, its positive coefficient implied that larger engines save fuel. The coefficient of log.engine.size is also positive, which now means that larger engines use more fuel, as expected, but it is no longer significant (p-value 0.144).
+- **price**: price was not significant in Part 1 (p-value 0.698), but log.price is significant (p-value 0.002) and increases fuel consumption.
+- **length**: its effect is no longer significant (p-value 0.506).
 
 ```{r, fig.width = 6.5, fig.height = 3.5}
 par(mfrow = c(1, 2))
@@ -82,7 +86,9 @@ qq_conf_plot(rstandard(fit.t), points_params = list(pch = 16, cex = 0.5), main =
 
 The plots show the standardized residuals against normal quantiles, together with 95% simultaneous confidence bands from the Equal Local Levels test.
 
-- **Original model**: the upper tail is much longer than under normality, and several points lie outside the bands, so we reject the global null hypothesis of normality.
-- **Transformed model**: all points lie within the bands, so we cannot reject the normality of the standardized residuals at the 5% level.
+- **Original model**: the upper tail is much longer than under normality, and many points in the upper tail, including the outlier, lie above the bands, so we reject the global null hypothesis of normality.
+- **Transformed model**: the points follow the line much more closely, but three points in the upper tail lie slightly above the bands, so we still reject normality at the 5% level.
+
+The transformation greatly reduces the departure from normality, but does not remove it completely: the remaining departure is small and limited to the upper tail. Inferences in later parts which assume normal errors should therefore be read as approximate.
 
 From Part 8 onwards, we use the transformed data set `car.t` with response gp100m (`response.t`) and the covariates in `quant.t`.

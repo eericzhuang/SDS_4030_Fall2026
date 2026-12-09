@@ -57,9 +57,17 @@ legend("topright", c("Theoretical Distribution", "Theoretical Quantiles", "Empir
 The observed statistic is $t = -2.06$, with a theoretical p-value of 0.041 under $t_{163}$. The permutation p-value is 0.040, which is very close. Both are below 0.05, so we reject $H_0$: length has a significant negative effect on city.mpg after adjusting for the other covariates. The permutation distribution closely follows the $t_{163}$ density, and the empirical 2.5% and 97.5% quantiles are close to the theoretical ones. Even though normality is doubtful, the theoretical null distributions are good approximations here. The permutation test does not resolve the disagreement between OLS and HC3 in Part 3. Permuting the residuals treats them as identically distributed, so it also ignores the heteroscedasticity in length.
 
 ```{r}
-length.p = c(OLS = summary(fit)$coefficients["length", 4], Permutation = pvalue, WLS = summary(WLS)$coefficients["length", 4], HC3 = test["length", 4])
+SEjack = apply(betajack, 2, sd) * sqrt((n - 1)^2 / n)
+tjack = fit$coefficients[["length"]] / SEjack[["length"]]
+length.p = c(OLS = summary(fit)$coefficients["length", 4], Permutation = pvalue, Jackknife = 2 * pt(abs(tjack), n - p - 1, lower.tail = FALSE), WLS = summary(WLS)$coefficients["length", 4], HC3 = test["length", 4])
+round(length.p, 3)
 dotchart(length.p, xlim = c(0, 0.1), pch = 16, xlab = "P-Value for length")
 abline(v = alpha, lty = 2, lwd = 2)
 ```
 
-The dot chart compares the p-values for length from Parts 1 to 6. Only HC3 (Part 3) and WLS (Part 4), which allow the residual variance to change with length, give p-values above 0.05.
+The dot chart compares the p-values for length from Parts 1 to 6. For the jackknife (Part 5), we divide the OLS estimate by the jackknife standard error and compare the result with the $t_{163}$ distribution, as for the HC3 standard error in Part 3. The bootstrap in Part 5 yields CIs rather than a p-value, and all of its CIs for length exclude zero.
+
+- **Below 0.05**: OLS and the permutation test, which both treat the errors as identically distributed.
+- **Above 0.05**: the jackknife (Part 5), WLS (Part 4) and HC3 (Part 3), which do not assume a constant residual variance.
+
+The significance of length therefore depends on the assumption of a constant residual variance.

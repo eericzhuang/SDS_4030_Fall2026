@@ -13,6 +13,7 @@ header-includes:
   - \usepackage{fvextra}
   - \usepackage{etoolbox}
   - \DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines,commandchars=\\\{\}}
+  - \RecustomVerbatimEnvironment{verbatim}{Verbatim}{breaklines}
   - \AtBeginEnvironment{Shaded}{\footnotesize}
 ---
 
