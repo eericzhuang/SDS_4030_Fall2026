@@ -39,6 +39,7 @@ library(qqconf)
 
 ```{r data}
 car = read.table("data/car.txt", header = TRUE)
+dim(car)
 head(car)
 car$make = factor(car$make)
 car$aspiration = factor(car$aspiration)
@@ -53,7 +54,7 @@ qual = c("make", "aspiration", "num.of.doors", "body.style", "drive.wheels", "en
 quant = c("symboling", "wheel.base", "length", "width", "height", "curb.weight", "engine.size", "bore", "stroke", "compression.ratio", "horsepower", "peak.rpm", "price")
 ```
 
-The response is city.mpg, the miles per gallon in typical city conditions. The 13 numeric variables are the quantitative covariates. This includes symboling, the insurance risk rating, which takes integer values on an ordered scale, so we treat it as quantitative. The 8 factors are the qualitative covariates and are ignored unless a part specifies otherwise.
+The data set provided for the project contains 177 cars and 22 variables. The response is city.mpg, the miles per gallon in typical city conditions. The 13 other numeric variables are the quantitative covariates. This includes symboling, the insurance risk rating, which takes integer values on an ordered scale, so we treat it as quantitative. The 8 factors are the qualitative covariates and are ignored unless a part specifies otherwise.
 
 ```{r child = "parts/part01.Rmd"}
 ```

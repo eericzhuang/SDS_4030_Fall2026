@@ -56,4 +56,4 @@ The overall F test strongly rejects the hypothesis that all makes have the same 
 - **Lost significance**: 40 differences are significant without correction but not under Tukey's method. Many of them involve makes with very few cars, such as alfa-romero (3 cars), isuzu (1 car), or chevrolet and jaguar (2 cars each), whose means have large standard errors.
 - **Scheffé's method**: only 7 differences remain significant. Scheffé's method protects against all possible contrasts, not just pairwise comparisons, so it is overly conservative here.
 
-These comparisons assume normally distributed responses with a common variance within each make. Part 7 showed that the reciprocal transformation makes normality reasonable, and Part 2 found no evidence of different residual variances across makes for the untransformed model.
+These comparisons assume normally distributed responses with a common variance within each make. Part 7 showed that the reciprocal transformation greatly reduces the departure from normality, although it does not remove it completely, and Part 2 found no evidence of different residual variances across makes for the untransformed model.

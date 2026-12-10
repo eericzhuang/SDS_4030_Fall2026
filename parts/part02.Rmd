@@ -28,7 +28,20 @@ abline(h = 0, lty = 2, lwd = 2)
 - **Joint test**: $SBP = 19.03$ on 13 degrees of freedom gives a p-value of 0.122, so we fail to reject homoscedasticity when all quantitative covariates are considered together.
 - **Separate tests**: the variance appears to depend on length (p-value $9.1 \cdot 10^{-4}$). It also depends, to a lesser extent, on wheel.base, curb.weight, bore and horsepower (p-values between 0.021 and 0.034). With $m = 13$ separate tests, only length remains significant at the Bonferroni threshold $\alpha/m = 0.05/13$. These size-related covariates are strongly correlated with each other, so they carry the same signal. The joint test spreads this signal over 13 degrees of freedom, which explains why it is not significant.
 
-The plot against length shows a larger spread for shorter cars, so the residual variance appears to decrease with length. The outlier from Part 1 is the shortest car, which strengthens this pattern.
+The plot against length shows a larger spread for shorter cars, so the residual variance appears to decrease with length. The outlier from Part 1, with a standardized residual close to 6, is one of the two shortest cars, so it may drive this pattern. We therefore repeat the separate test for length without it.
+
+```{r}
+out = which.max(rstandard(fit))
+print(car[out, c("make", "city.mpg", "length")])
+sort(car$length)[1:3]
+fit.out = lm(city.mpg ~ symboling + wheel.base + length + width + height + curb.weight + engine.size + bore + stroke + compression.ratio + horsepower + peak.rpm + price, car[-out, ])
+Yaux.out = fit.out$residuals^2
+aux.out = lm(Yaux.out ~ length, car[-out, ])
+BP.out = (n - 1) * summary(aux.out)$r.squared
+print(c(BP.out, pchisq(BP.out, 1, lower.tail = FALSE)))
+```
+
+The outlier is a 49-mpg honda with a length of 144.6, which it shares with one other car as the shortest in the data set. Without it, the separate test for length gives a p-value of 0.011. This is still below $\alpha = 0.05$, but no longer below the Bonferroni threshold $0.05/13 = 0.0038$, so the evidence that the variance depends on length relies largely on this single car.
 
 For the qualitative covariates, we apply the Brown-Forsythe test to the residuals of the full model. The errors of the model are the quantity whose variance we want to compare across levels, so we use $Y_i^{aux} = |\widehat{\varepsilon}_i - \text{median}_{Q_i}(\widehat{\varepsilon})|$ and conduct the overall F test of a regression of $Y^{aux}$ on $Q$.
 
@@ -46,4 +59,4 @@ for (j in 1:length(qual))
 
 None of the 8 Brown-Forsythe tests is significant (all p-values exceed 0.2), so there is no evidence that the residual variance differs across the levels of any qualitative covariate. 
 
-Overall, homoscedasticity is a reasonable assumption for most covariates, but there is some evidence that the residual variance decreases with length. Parts 3 and 4 account for this possibility.
+Overall, homoscedasticity is a reasonable assumption for most covariates, but there is some evidence that the residual variance decreases with length, which relies largely on the outlier. Parts 3 and 4 account for this possibility.

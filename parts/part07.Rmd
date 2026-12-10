@@ -50,6 +50,7 @@ for (i in 1:length(lambda))
 }
 CI = range(lambda[loglik > max(loglik) - qchisq(alpha, 1, lower.tail = FALSE) / 2])
 print(CI)
+lambda[which.max(loglik)]
 plot(lambda, loglik, "l", xlab = expression(lambda), ylab = "Profile Log-Likelihood", lwd = 4)
 abline(h = max(loglik) - qchisq(alpha, 1, lower.tail = FALSE) / 2, lty = 2, lwd = 4)
 abline(v = CI, lty = 2, lwd = 4)
@@ -58,7 +59,7 @@ BC = boxcox(fit0, lambda)
 range(BC$x[BC$y > max(BC$y) - qchisq(alpha, 1, lower.tail = FALSE) / 2])
 ```
 
-The observed 95% asymptotic CI for $\lambda$ is $[-1.08, -0.56]$, which `boxcox` confirms. It covers $\lambda = -1$, so we apply the reciprocal transformation. This transformation also has a direct physical meaning: $1/\text{city.mpg}$ is the fuel consumption in gallons per mile. We use the response $\text{gp100m} = 100/\text{city.mpg}$, the gallons needed to drive 100 miles in the city. Rescaling the reciprocal by a constant does not change the fit or any test.
+The profile log-likelihood is maximized at $\widehat{\lambda} = -0.82$, and the observed 95% asymptotic CI for $\lambda$ is $[-1.08, -0.56]$, which `boxcox` confirms. It covers $\lambda = -1$, so we apply the reciprocal transformation. This transformation also has a direct physical meaning: $1/\text{city.mpg}$ is the fuel consumption in gallons per mile. We use the response $\text{gp100m} = 100/\text{city.mpg}$, the gallons needed to drive 100 miles in the city. Rescaling the reciprocal by a constant does not change the fit or any test.
 
 ```{r}
 car.t$gp100m = 100 / car$city.mpg
@@ -68,9 +69,10 @@ summary(fit.t)
 plot(fit.t$fitted.values, rstandard(fit.t), xlab = "Fitted Values", ylab = "Standardized Residuals", pch = 16, cex = 0.5)
 abline(h = 0, lty = 2, lwd = 2)
 bptest(fit.t)
+bptest(fit.t, ~ length, data = car.t)
 ```
 
-The transformed model explains $R^2 = 93.6\%$ of the variation in gp100m. The residual plot no longer shows the U-shaped pattern, so the linearity assumption is now reasonable. The outlier from Part 1 is gone: all standardized residuals now lie between $-3$ and $3$. The Breusch-Pagan test now gives a p-value of 0.900 instead of 0.122, so the transformation also stabilizes the variance.
+The transformed model explains $R^2 = 93.6\%$ of the variation in gp100m. The residual plot no longer shows the U-shaped pattern, so the linearity assumption is now reasonable. The outlier from Part 1 is gone: all standardized residuals now lie between $-3$ and $3$. The joint Breusch-Pagan test now gives a p-value of 0.900 instead of 0.122. More importantly, the separate test for length, which was significant in Part 2, now gives a p-value of 0.657, so the transformation also stabilizes the variance.
 
 A larger gp100m means lower fuel efficiency, so a positive coefficient now means higher fuel consumption. The significant effects of symboling, curb.weight, compression.ratio and horsepower therefore change sign but keep their meaning: curb.weight, horsepower and symboling increase fuel consumption, while compression.ratio decreases it. Three conclusions change:
 
@@ -84,7 +86,7 @@ qq_conf_plot(rstandard(fit), points_params = list(pch = 16, cex = 0.5), main = "
 qq_conf_plot(rstandard(fit.t), points_params = list(pch = 16, cex = 0.5), main = "Transformed Model")
 ```
 
-The plots show the standardized residuals against normal quantiles, together with 95% simultaneous confidence bands from the Equal Local Levels test.
+The plots show the standardized residuals against normal quantiles, together with 95% simultaneous confidence bands.
 
 - **Original model**: the upper tail is much longer than under normality, and many points in the upper tail, including the outlier, lie above the bands, so we reject the global null hypothesis of normality.
 - **Transformed model**: the points follow the line much more closely, but three points in the upper tail lie slightly above the bands, so we still reject normality at the 5% level.

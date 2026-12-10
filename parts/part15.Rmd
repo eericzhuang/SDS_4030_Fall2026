@@ -1,7 +1,90 @@
 # Part 15: Final Model
 
-```{r part15}
-# TODO
+Taking Parts 1 to 14 into account, a final model to draw inferences on fuel consumption should incorporate the following elements.
+
+- **Response transformation**: we model gp100m $= 100/\text{city.mpg}$ instead of city.mpg. The Box-Cox CIs for $\lambda$ from the linear model in Part 7 ($[-1.08, -0.56]$) and from the mixed model in Part 9 ($[-1.33, -0.81]$) both cover $\lambda = -1$. The transformation removes the U-shaped residual pattern and the outlier of Part 1, and it greatly reduces the departure from normality.
+- **Covariate transformations**: we use log.engine.size and log.price, since engine.size and price are strongly right-skewed (Part 7).
+- **Variance of the errors**: in Part 2, the separate Breusch-Pagan test found a variance depending on length (p-value $9.1 \cdot 10^{-4}$), but this relies largely on the outlier of Part 1, and the variance function fitted in Part 4 was weak (p-value 0.256 for $\widehat{\alpha}_1$). After the transformation, neither the joint test (p-value 0.900) nor the separate test for length (p-value 0.657) finds any heteroscedasticity (Part 7), so we assume a constant variance and do not use weights.
+- **Interaction effects**: drive.wheels interacts with curb.weight, compression.ratio, and peak.rpm (Part 8), so we include these three interactions. The 4wd slopes are estimated from only 8 cars and should be interpreted with caution.
+- **Random effects**: make explains most of the variation that is not accounted for by the covariates (ICC of 0.659 in Part 9), and it is the most significant covariate in Parts 13 and 14. Cars of the same make are therefore correlated, and we treat make as a random effect, as in Part 9.
+- **Other qualitative covariates**: aspiration, num.of.doors, body.style, drive.wheels, engine.type, num.of.cylinders, and fuel.system enter as fixed effects, as in Part 9. In particular, fuel.system separates the diesel cars, whose compression ratios are above 20.
+- **Quantitative covariates**: we keep all 13 of them. If we selected covariates with the same data that we use for inference, the p-values would no longer be valid (Part 10). Because of the strong collinearity among curb.weight, log.engine.size, horsepower, and log.price (Part 11), their individual coefficients should not be over-interpreted.
+
+We fit this model by REML, as in Part 9. As explained there, we suppress the warnings from `lmer` about the different scales of the covariates.
+
+```{r, warning = FALSE}
+final = lmer(gp100m ~ symboling + wheel.base + length + width + height + curb.weight + log.engine.size + bore + stroke + compression.ratio + horsepower + peak.rpm + log.price + aspiration + num.of.doors + body.style + drive.wheels + engine.type + num.of.cylinders + fuel.system + drive.wheels:(curb.weight + compression.ratio + peak.rpm) + (1 | make), car.t)
+round(fixef(final), 5)
+vc = data.frame(VarCorr(final))$vcov
+names(vc) = data.frame(VarCorr(final))$grp
+print(vc)
+ICC = vc / sum(vc)
+print(ICC)
+beta = fixef(final)
+slopes = matrix(0, 3, 3)
+rownames(slopes) = c("curb.weight", "compression.ratio", "peak.rpm")
+colnames(slopes) = c("fwd", "rwd", "4wd")
+for (v in rownames(slopes))
+{
+  slopes[v, ] = beta[v] + c(0, beta[paste0(v, ":drive.wheelsrwd")], beta[paste0(v, ":drive.wheels4wd")])
+}
+signif(slopes, 3)
 ```
 
-TODO: discussion.
+The final model has 38 fixed coefficients and two variance components, $\widehat{\sigma}^2_{\text{make}} = 0.0448$ and $\widehat{\sigma}^2 = 0.0321$. The ICC of make is now 0.583, lower than the 0.659 of Part 9, since the interactions explain part of the differences between makes. Two cars of the same make with the same covariate values still have a correlation of 0.583 in their gp100m values.
+
+The table shows the slope of each interacting covariate for each drive type.
+
+- **curb.weight**: 100 extra pounds increase the average gp100m by 0.085 for fwd cars and by 0.044 for rwd cars, holding all other covariates fixed. As in Part 8, weight costs fwd cars more fuel.
+- **compression.ratio**: a unit increase decreases the average gp100m by 0.314 for fwd cars and by 0.362 for rwd cars. These slopes are much steeper than in Part 8, since fuel.system is now in the model: the coefficient of fuel.system idi (3.94) captures the diesel cars, so compression.ratio mainly measures differences within the diesel and non-diesel cars.
+- **4wd**: the 4wd slopes, e.g. a positive slope of 0.213 for compression.ratio, are estimated from 8 cars whose compression ratios all lie between 7.7 and 9.0, so they are not reliable.
+
+To test the fixed effects, we refit the model by maximum likelihood and use LR tests as in Part 9. For curb.weight, compression.ratio, peak.rpm, and drive.wheels, which are part of the interactions, we test the interactions rather than the main effects, since a main effect is not meaningful on its own when its covariate interacts with drive.wheels. This gives 19 tests, so we adjust the p-values with the Holm-Bonferroni procedure, which controls the FWER, and the Benjamini-Yekutieli procedure, which controls the FDR for any dependence among the p-values (Part 14).
+
+```{r, warning = FALSE}
+full = update(final, REML = FALSE)
+tested = c(setdiff(quant.t, c("curb.weight", "compression.ratio", "peak.rpm")), "aspiration", "num.of.doors", "body.style", "engine.type", "num.of.cylinders", "fuel.system", "drive.wheels:curb.weight", "drive.wheels:compression.ratio", "drive.wheels:peak.rpm")
+LR = matrix(0, length(tested), 5)
+rownames(LR) = tested
+colnames(LR) = c("LR", "df", "P-Value", "Holm", "BY")
+for (j in 1:length(tested))
+{
+  reduced = update(full, as.formula(paste(". ~ . -", tested[j])))
+  LR[j, 1] = -2 * (logLik(reduced)[1] - logLik(full)[1])
+  LR[j, 2] = length(fixef(full)) - length(fixef(reduced))
+}
+LR[, 3] = pchisq(LR[, 1], LR[, 2], lower.tail = FALSE)
+LR[, 4] = p.adjust(LR[, 3], "holm")
+LR[, 5] = p.adjust(LR[, 3], "BY")
+signif(LR[order(LR[, 3]), ], 3)
+```
+
+For some of the reduced models, the maximum likelihood estimate of $\sigma^2_{\text{make}}$ is 0. This does not affect the LR tests, which compare the maximized log-likelihoods, but it shows that $\sigma^2_{\text{make}}$ is not estimated precisely by maximum likelihood.
+
+- **Significant after both corrections**: the interactions of drive.wheels with compression.ratio (p-value $2.8 \cdot 10^{-8}$) and curb.weight (p-value $2.3 \cdot 10^{-4}$), fuel.system (p-value $5.1 \cdot 10^{-8}$), horsepower (p-value $3.0 \cdot 10^{-4}$), and stroke (p-value $9.0 \cdot 10^{-4}$). horsepower increases fuel consumption, while stroke decreases it.
+- **Significant only without correction**: log.price (p-value 0.022), wheel.base (p-value 0.030), symboling (p-value 0.033), and the interaction of drive.wheels with peak.rpm (p-value 0.041). log.price, wheel.base, and symboling have positive estimated effects on fuel consumption, but with 19 tests these may well be false discoveries.
+- **Not significant**: the remaining 10 covariates.
+
+```{r, fig.width = 6.5, fig.height = 3.5, warning = FALSE}
+par(mfrow = c(1, 2))
+plot(fitted(final), residuals(final) / sigma(final), xlab = "Fitted Values", ylab = "Scaled Residuals", pch = 16, cex = 0.5)
+abline(h = 0, lty = 2, lwd = 2)
+qq_conf_plot(residuals(final) / sigma(final), points_params = list(pch = 16, cex = 0.5))
+```
+
+The residuals of the final model, divided by $\widehat{\sigma}$, show no pattern against the fitted values and no change in their spread, which supports a constant variance. However, one car has a scaled residual below $-3.5$, and several points lie outside the 95% simultaneous bands, so the errors are not exactly normal.
+
+Inference on this final model should therefore be carried out as follows.
+
+- **Asymptotic significance tests**: since the errors are not exactly normal, we rely on LR tests, whose $\chi^2$ null distribution relies on the large sample size rather than on exact normality. However, the model has 38 fixed coefficients for 177 cars, and the random effect is estimated from only 19 makes, so the $\chi^2$ approximation may be optimistic for borderline p-values, such as those of log.price, wheel.base, and symboling. The strongly significant effects are not affected.
+- **Multiple testing corrections**: since we test 19 effects, the p-values should be adjusted with the Holm-Bonferroni or Benjamini-Yekutieli procedure.
+- **Heteroscedasticity-consistent estimators**: they are not needed, since the variance appears constant after the transformation (Part 7).
+- **Bootstrap CIs and permutation tests**: the versions in Parts 5 and 6 treat all residuals as exchangeable. Cars of the same make are correlated (ICC of 0.583), so these methods would not be valid for this model in their current form. A parametric bootstrap, which simulates new make effects and new errors from the fitted mixed model and refits it, would respect this correlation, but it relies on the normality of the errors, which only holds approximately here.
+- **Regularized regression**: it is useful to check the coefficients of the collinear covariates: in Part 11, curb.weight, horsepower, and log.price keep positive coefficients under ridge, lasso, and elastic net. However, its bootstrap standard errors ignore the bias of the estimates, so it should not be used for CIs or significance tests.
+- **Selection of the interactions**: the interactions were selected in Part 8 with the same data, so their p-values are somewhat optimistic. Valid inference would require selecting them on one part of the data and testing them on another, as in Part 10. However, with 177 cars, 38 fixed coefficients, and 19 makes, one of which has a single car, a test set would be too small to estimate this model.
+
+Overall, fuel consumption in the city mainly depends on the following characteristics:
+
+- **Weight**: heavier fwd and rwd cars consume more fuel, and weight costs fwd cars more fuel than rwd cars.
+- **Engine technology**: more powerful engines consume more fuel and engines with a longer stroke consume less. A higher compression ratio decreases fuel consumption, slightly more for rwd cars than for fwd cars, while the diesel fuel system largely offsets this effect for diesel cars.
+- **Make**: cars of the same make share much of their fuel consumption beyond their measured characteristics, which we capture with the random effect of make.
