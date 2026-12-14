@@ -21,6 +21,13 @@ header-includes:
 knitr::opts_chunk$set(fig.align = "center", fig.height = 5, fig.width = 6)
 knitr::opts_chunk$set(tidy.opts = list(width.cutoff = 68), tidy = TRUE)
 knitr::opts_chunk$set(message = FALSE)
+```
+
+<!-- ===== First half: Data + Parts 1-7 (original variables) ===== -->
+
+# The Data
+
+```{r data}
 set.seed(0)
 library(car)
 library(lmtest)
@@ -31,13 +38,7 @@ library(lmerTest)
 library(glmnet)
 library(leaps)
 library(qqconf)
-```
 
-<!-- ===== First half: Data + Parts 1-7 (original variables) ===== -->
-
-# The Data
-
-```{r data}
 car = read.table("data/car.txt", header = TRUE)
 dim(car)
 head(car)
@@ -54,7 +55,7 @@ qual = c("make", "aspiration", "num.of.doors", "body.style", "drive.wheels", "en
 quant = c("symboling", "wheel.base", "length", "width", "height", "curb.weight", "engine.size", "bore", "stroke", "compression.ratio", "horsepower", "peak.rpm", "price")
 ```
 
-The data set provided for the project contains 177 cars and 22 variables. The response is city.mpg, the miles per gallon in typical city conditions. The 13 other numeric variables are the quantitative covariates. This includes symboling, the insurance risk rating, which takes integer values on an ordered scale, so we treat it as quantitative. The 8 factors are the qualitative covariates and are ignored unless a part specifies otherwise.
+The data set provided for the project contains 177 cars and 22 variables. The response is city.mpg, the miles per gallon of a particular car in typical city conditions. The 13 other numeric variables are the quantitative covariates. This includes symboling, the insurance risk rating, which takes integer values on an ordered scale, so we treat it as quantitative. The 8 factors are the qualitative covariates and are ignored unless a part specifies otherwise.
 
 ```{r child = "parts/part01.Rmd"}
 ```

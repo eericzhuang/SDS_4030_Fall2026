@@ -33,7 +33,7 @@ abline(v = CI, lty = 2, lwd = 4)
 
 The profile log-likelihood is maximized at $\widehat{\lambda} = -1.07$, and the observed 95% asymptotic CI for $\lambda$ is $[-1.33, -0.81]$. It covers $\lambda = -1$ but no other interpretable value, such as 0, 0.5, or 1, so we again apply the reciprocal transformation and use the response gp100m from Part 7. This agrees with the transformation selected for the linear model in Part 7.
 
-We have suppressed the warnings from `lmer` in this part, which state that the covariates are on very different scales, since curb.weight and peak.rpm are in the thousands while bore and stroke are below 5. These warnings only concern the numerical stability of the optimization, and all fits converge without errors.
+The fits from `lmer` here produce warnings that the covariates are on very different scales, since curb.weight and peak.rpm are in the thousands while bore and stroke are below 5. We hide these warnings in the code output, but the same warning still appears at the bottom of the `summary` output below. These warnings only concern the numerical stability of the optimization, and all fits converge without errors.
 
 ```{r, warning=FALSE}
 mixed = lmer(gp100m ~ symboling + wheel.base + length + width + height + curb.weight + log.engine.size + bore + stroke + compression.ratio + horsepower + peak.rpm + log.price + aspiration + num.of.doors + body.style + drive.wheels + engine.type + num.of.cylinders + fuel.system + (1 | make), car.t)

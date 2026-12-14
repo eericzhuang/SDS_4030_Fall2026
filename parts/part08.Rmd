@@ -1,6 +1,6 @@
 # Part 8: Interaction Effects with drive.wheels
 
-We investigate whether the effects of the quantitative covariates on gp100m differ across the levels of drive.wheels: forward-wheel drive (fwd, 112 cars), rear-wheel drive (rwd, 57 cars), and four-wheel drive (4wd, only 8 cars). We use fwd as the reference level, since it is by far the largest group. Because drive.wheels has 3 levels, each interaction with a quantitative covariate has 2 coefficients, so we test each interaction as a whole with the F tests from `anova`. At each step, we remove the least significant term among the interactions and the main effects which are no longer part of any interaction.
+We investigate whether the effects of the quantitative covariates on gp100m differ across the levels of drive.wheels: front-wheel drive (fwd, 112 cars), rear-wheel drive (rwd, 57 cars), and four-wheel drive (4wd, only 8 cars). We use fwd as the reference level, since it is by far the largest group. Because drive.wheels has 3 levels, each interaction with a quantitative covariate has 2 coefficients, so we test each interaction as a whole with the F tests from `anova`. At each step, we remove the least significant term among the interactions and the main effects which are no longer part of any interaction.
 
 ```{r}
 car.t$drive.wheels = relevel(car.t$drive.wheels, "fwd")

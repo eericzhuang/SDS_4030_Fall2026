@@ -1,6 +1,6 @@
 # Part 2: Heteroscedasticity Tests
 
-We apply the studentized Breusch-Pagan test to the quantitative covariates. We first include all of them jointly and then test each one separately.
+We apply the studentized Breusch-Pagan test to the quantitative covariates. We use the studentized version, since the original Breusch-Pagan test assumes normal errors, and the outlier in Part 1 casts doubt on that assumption. We first include all of the quantitative covariates jointly and then test each one separately.
 
 ```{r}
 residuals = fit$residuals
@@ -43,7 +43,7 @@ print(c(BP.out, pchisq(BP.out, 1, lower.tail = FALSE)))
 
 The outlier is a 49-mpg honda with a length of 144.6, which it shares with one other car as the shortest in the data set. Without it, the separate test for length gives a p-value of 0.011. This is still below $\alpha = 0.05$, but no longer below the Bonferroni threshold $0.05/13 = 0.0038$, so the evidence that the variance depends on length relies largely on this single car.
 
-For the qualitative covariates, we apply the Brown-Forsythe test to the residuals of the full model. The errors of the model are the quantity whose variance we want to compare across levels, so we use $Y_i^{aux} = |\widehat{\varepsilon}_i - \text{median}_{Q_i}(\widehat{\varepsilon})|$ and conduct the overall F test of a regression of $Y^{aux}$ on $Q$.
+For the qualitative covariates, we apply the Brown-Forsythe test to the residuals of the full model. It measures the spread within each level by the absolute deviations from the level median rather than the mean, so it is robust to non-normal errors and outliers. The errors of the model are the quantity whose variance we want to compare across levels, so we use $Y_i^{aux} = |\widehat{\varepsilon}_i - \text{median}_{Q_i}(\widehat{\varepsilon})|$ and conduct the overall F test of a regression of $Y^{aux}$ on $Q$.
 
 ```{r}
 for (j in 1:length(qual))

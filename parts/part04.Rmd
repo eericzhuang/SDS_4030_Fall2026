@@ -1,6 +1,6 @@
 # Part 4: Iteratively Reweighted Least Squares
 
-Following Part 2, we model the residual variance as $\sigma_i^2 = \alpha_0 \, \text{length}_i^{\alpha_1}$, i.e. $\log \sigma_i^2 = \log \alpha_0 + \alpha_1 \log \text{length}_i$. We estimate $\alpha_0$ and $\alpha_1$ with the iteratively reweighted least squares method:
+Following Part 2, we model the residual variance as $\sigma_i^2 = \alpha_0 \, \text{length}_i^{\alpha_1}$, i.e. $\log \sigma_i^2 = \log \alpha_0 + \alpha_1 \log \text{length}_i$. This form guarantees positive variances, and on the log scale it becomes a linear regression, which we can fit with `lm`. We estimate $\alpha_0$ and $\alpha_1$ with the iteratively reweighted least squares method:
 
 1. Initialize $w_i = 1$ and calculate the residual vector $\widehat{\varepsilon}$ of the full model.
 2. Regress $Y_i^{aux} = \log \widehat{\varepsilon}_i^2$ on $\log \text{length}_i$ and calculate the fitted values $\widehat{Y}^{aux}$.
