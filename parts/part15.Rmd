@@ -83,7 +83,7 @@ Inference on this final model should therefore be carried out as follows.
 - **Regularized regression**: it is useful to check the coefficients of the collinear covariates: in Part 11, curb.weight, horsepower, and log.price keep positive coefficients under ridge, lasso, and elastic net. However, its bootstrap standard errors ignore the bias of the estimates, so it should not be used for CIs or significance tests.
 - **Selection of the interactions**: the interactions were selected in Part 8 with the same data, so their p-values are somewhat optimistic. Valid inference would require selecting them on one part of the data and testing them on another, as in Part 10. However, with 177 cars, 38 fixed coefficients, and 19 makes, one of which has a single car, a test set would be too small to estimate this model.
 
-Overall, fuel consumption in the city mainly associated with the following characteristics:
+Overall, fuel consumption in the city is mainly associated with the following characteristics:
 
 - **Weight**: heavier fwd and rwd cars consume more fuel, and weight costs fwd cars more fuel than rwd cars.
 - **Engine technology**: more powerful engines consume more fuel and engines with a longer stroke consume less. A higher compression ratio decreases fuel consumption, slightly more for rwd cars than for fwd cars, while the diesel fuel system largely offsets this effect for diesel cars.
